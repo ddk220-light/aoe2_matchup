@@ -1,0 +1,53 @@
+{
+  "source": "225 recorded games. Players rated 2000 and above, Ethiopians opening men-at-arms, Arabia and dry Arabia, game build 188329. Every game was replayed in the client and recorded over gRPC. Values are medians unless a share is given.",
+  "use": "The panel shows these next to this game's own time for the same step ('usual 6:49'). Do not present them as targets a viewer must hit; they are what these players do.",
+  "steps": [
+    {"key": "lumber_camp_placed", "label": "Lumber camp", "usual": "2:00", "this_game": "2:07"},
+    {"key": "boar_1_first_hit", "label": "First boar-like animal lured", "usual": "2:58", "this_game": "3:11"},
+    {"key": "boar_2_first_hit", "label": "Second boar-like animal lured", "usual": "4:49", "this_game": "5:17"},
+    {"key": "barracks_placed", "label": "Barracks", "usual": "5:29", "this_game": "6:24"},
+    {"key": "loom_click", "label": "Loom paid", "usual": "6:06", "this_game": "5:29"},
+    {"key": "feudal_click", "label": "Feudal Age click", "usual": "6:49", "this_game": "6:51"},
+    {"key": "militia_1_paid", "label": "Militia 1 paid", "usual": "7:05", "this_game": "7:21"},
+    {"key": "militia_2_paid", "label": "Militia 2 paid", "usual": "7:22", "this_game": "7:22"},
+    {"key": "militia_3_paid", "label": "Militia 3 paid", "usual": "7:57", "this_game": "8:01"},
+    {"key": "mining_camp_placed", "label": "Mining camp", "usual": "7:41", "this_game": "5:07"},
+    {"key": "mill_placed", "label": "Mill", "usual": "7:49", "this_game": "10:03"},
+    {"key": "group_leaves_base", "label": "Militia more than 30 tiles from home", "usual": "8:40", "this_game": "9:05"},
+    {"key": "feudal_reached", "label": "Feudal Age reached", "usual": "8:59", "this_game": "9:01"},
+    {"key": "man_at_arms_click", "label": "Man-at-Arms paid", "usual": "9:07", "this_game": "9:05"},
+    {"key": "group_arrives", "label": "Militia within 25 tiles of the enemy Town Center", "usual": "9:10", "this_game": "9:15"},
+    {"key": "archery_range_placed", "label": "Archery range", "usual": "9:28", "this_game": "9:15"},
+    {"key": "double_bit_axe_click", "label": "Double-Bit Axe paid", "usual": "9:30", "this_game": "9:05"},
+    {"key": "man_at_arms_done", "label": "Man-at-Arms done", "usual": "9:47", "this_game": "9:45"},
+    {"key": "first_archer_paid", "label": "First archer paid", "usual": "10:27", "this_game": "10:09"},
+    {"key": "first_farm_placed", "label": "First farm", "usual": "10:47", "this_game": "11:25"},
+    {"key": "blacksmith_placed", "label": "Blacksmith", "usual": "12:48", "this_game": "9:35"}
+  ],
+  "villagers_at_feudal_click": {"18": "56% of games", "19": "27% of games", "this_game": 18},
+  "marks": [
+    {"at": "10:00", "usual": {"villagers": 20, "food": 8, "wood": 8, "gold": 2},
+     "this_game": {"villagers": 20, "food": 6, "wood": 9, "gold": 2, "building": 3}},
+    {"at": "12:00", "usual": {"villagers": 24, "food": 9, "wood": 10, "gold": 3, "farms": 2},
+     "this_game": {"villagers": 25, "food": 6, "wood": 11, "gold": 6, "building": 2, "farms": 1}},
+    {"at": "15:00", "usual": {"villagers": 31, "food": 13, "wood": 11, "gold": 4, "farms": 8},
+     "this_game": {"villagers": 31, "food": 13, "wood": 9, "gold": 6, "building": 3, "farms": 7}}
+  ],
+  "bank_usual": [
+    {"at": "10:00", "food": 84, "wood": 117, "gold": 98},
+    {"at": "12:00", "food": 57, "wood": 93, "gold": 66},
+    {"at": "15:00", "food": 133, "wood": 86, "gold": 77}
+  ],
+  "town_center_idle_seconds": {"dark_age": {"usual": 2, "this_game": 11}, "feudal_age": {"usual": 41, "this_game": 65}},
+  "range_busy_share_feudal_age": {"usual": "72%"},
+  "attack": {
+    "three_militia": "169 of 225 games (75%)",
+    "first_hit_on_anything": "9:38",
+    "first_hit_on_a_villager": {"usual": "10:47", "share_of_games": "65%", "this_game": "9:42"},
+    "villager_kill": {"share_of_games": "38%", "usual_first_kill": "11:13", "this_game": ["9:52", "10:39"]},
+    "first_thing_hit_change_in_lead_8_to_15": {"a villager": "+105 (53 games)", "a wall or gate": "-30 (65 games)", "a house": "-60 (22 games)", "a military unit": "+34 (49 games)"},
+    "kill_by_12_and_alive_at_13_change_in_lead_13_to_18": {"kill, some alive": "+210 (31 games)", "kill, none alive": "+72 (11 games)", "no kill, some alive": "+21 (137 games)", "no kill, none alive": "-117 (22 games)"}
+  },
+  "lead_definition": "Lead = food + wood + gold gathered by the Ethiopian player minus the opponent's, at the same game time.",
+  "this_game_lead": {"12:00": 270, "15:00": 570, "18:00": 892}
+}

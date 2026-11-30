@@ -1,0 +1,84 @@
+{
+  "match_id": 516981613,
+  "note": "Positions are game tiles [x, y] from the gRPC stream, the same frame as build_order_516981613.json. Times are game time. This is a shot list, not a keyframe file: it says what must be in the picture and when. How the picture gets there (a scripted in-game camera, or a wide capture with a moving crop) is for the recording side to choose.",
+  "map": {"size_tiles": 120, "own_town_center": [88, 64], "enemy_town_center": [26, 49]},
+  "landmarks_home": {
+    "town_center": [88, 64],
+    "starting_houses": [[89, 58], [89, 70]],
+    "lumber_camp": [95, 48],
+    "berries": [95, 51],
+    "mill": [96, 53],
+    "elk_1_start": [106.5, 64.5],
+    "elk_2_start": [99.5, 45.5],
+    "gold": [110, 65],
+    "mining_camp": [107, 65],
+    "barracks": [91.5, 72.5],
+    "militia_houses": [[94, 74], [96, 75]],
+    "archery_range_1": [76.5, 56.5],
+    "blacksmith": [87.5, 47.5],
+    "first_farms": [[91.5, 64.5], [91.5, 61.5]],
+    "later_farms": [[88.5, 60.5], [85.5, 60.5], [84.5, 63.5], [84.5, 66.5], [87.5, 67.5], [91.5, 67.5], [94.5, 63.5]],
+    "archery_range_2": [86.5, 71.5],
+    "east_wall": [[99.5, 75.5], [119.5, 75.5]],
+    "archers_gather": [72, 60]
+  },
+  "landmarks_enemy": {
+    "town_center": [26, 49],
+    "mill_and_berries": [22, 62],
+    "mining_camp": [7, 51],
+    "lumber_camp": [11, 37],
+    "barracks": [28.5, 40.5],
+    "archery_range": [28.5, 37.5]
+  },
+  "passes": [
+    {"id": "home", "from": "0:00", "to": "17:15", "what": "The Ethiopian base. Everything in landmarks_home must be reachable by the picture."},
+    {"id": "army", "from": "8:20", "to": "13:30", "what": "Follow the three militia (unit ids 4369, 4372, 4375). Their positions every 5 seconds are in build_order_516981613.json under army.tracks."}
+  ],
+  "home_shots": [
+    {"from": "0:00", "to": "1:40", "target": [88, 64], "show": "Town Center, both starting houses going up, villagers on sheep."},
+    {"from": "1:45", "to": "2:50", "target": [93, 54], "show": "Villager 7 walks to the trees and builds the lumber camp at [95, 48]; villagers 8 and 9 arrive on wood."},
+    {"from": "2:55", "to": "3:40", "target": "move from [104, 64] to [88, 64]", "show": "Villager 10 lures elk 1 from [106.5, 64.5] to the Town Center. First hit 3:11, dead 3:34."},
+    {"from": "3:45", "to": "4:20", "target": [88, 59], "show": "Villager 12 builds the third house at [87, 56]."},
+    {"from": "4:20", "to": "4:55", "target": [88, 64], "show": "Villagers eating under the Town Center."},
+    {"from": "4:55", "to": "5:15", "target": [105, 65], "show": "Villager 15 builds the mining camp at [107, 65]."},
+    {"from": "5:15", "to": "5:50", "target": "move from [98, 48] to [88, 64]", "show": "Elk 2 lured from [99.5, 45.5]. First hit 5:17, dead 5:44."},
+    {"from": "5:50", "to": "6:18", "target": [88, 64], "show": "Loom researching 5:51 to 6:16."},
+    {"from": "6:18", "to": "6:44", "target": [91, 70], "show": "Villager 15 places the barracks at [91.5, 72.5] at 6:24."},
+    {"from": "6:44", "to": "7:15", "target": [88, 62], "show": "Feudal Age click at 6:51. Then villagers leave the Town Center for wood (north) and gold (east)."},
+    {"from": "7:15", "to": "8:28", "target": [92, 72], "show": "Barracks done 7:16. Militia out at 7:42, 8:03, 8:24. Houses at [94, 74] and [96, 75]."},
+    {"from": "8:55", "to": "9:12", "target": [90, 58], "show": "Feudal Age reached 9:01. Double-Bit Axe at the lumber camp, Man-at-Arms at the barracks, both paid 9:05."},
+    {"from": "9:12", "to": "9:34", "target": [78, 58], "show": "Villagers 3 and 13 place the archery range at [76.5, 56.5] at 9:15."},
+    {"from": "10:00", "to": "10:20", "target": "move from [78, 57] to [95, 52]", "show": "Range done 10:02, first archer paid 10:09. Mill at [96, 53] placed 10:03 by villager 20. Villagers 3 and 13 go to berries at 10:10."},
+    {"from": "11:00", "to": "11:40", "target": [89, 60], "show": "Fletching at the blacksmith [87.5, 47.5] at 11:18. First two farms at 11:25 next to the Town Center."},
+    {"from": "11:40", "to": "12:20", "target": [92, 63], "show": "The last sheep. Villagers leave for farms and for the gold at [107, 65]. Hold for the 12:00 count."},
+    {"from": "12:20", "to": "13:05", "target": [87, 62], "show": "Farms 3, 4 and 5 at 12:22, 12:24 and 12:50."},
+    {"from": "13:30", "to": "14:30", "target": [86, 66], "show": "Farms 6 and 7 at 13:44."},
+    {"from": "14:40", "to": "15:30", "target": [90, 71], "show": "Farm 8 at 14:46, second range at [86.5, 71.5] at 14:48, palisade wall to the east at 14:51, farm 9 at 15:14."},
+    {"from": "15:30", "to": "16:40", "target": "between [76.5, 56.5] and [86.5, 71.5]", "show": "Both ranges producing. Archers 8, 9 and 10 at 15:56, 16:25 and 16:31. End on the tenth archer leaving the range at [76.5, 56.5]."},
+    {"from": "16:40", "to": "17:15", "target": [88, 64], "show": "Optional tail: Castle Age paid at 17:10."}
+  ],
+  "army_shots": [
+    {"from": "8:25", "to": "8:55", "show": "The three militia set off from the barracks at 8:30, heading west."},
+    {"from": "9:30", "to": "10:00", "show": "They reach the enemy mill and berries at [22, 62]. First hit on a villager 9:42 at [23, 62]. Upgrade to men-at-arms 9:45. First kill 9:52."},
+    {"from": "10:20", "to": "11:00", "show": "Enemy wood line by the lumber camp at [11, 37]. Second kill 10:39 at [12, 41]. One man-at-arms dies to Town Center arrows at 10:55."},
+    {"from": "13:05", "to": "13:30", "show": "The last two die to archers at 13:16 and 13:23 near [10, 37]."}
+  ],
+  "edit": [
+    {"from": "0:00", "to": "8:25", "on_screen": "home"},
+    {"from": "8:25", "to": "8:55", "on_screen": "army"},
+    {"from": "8:55", "to": "9:34", "on_screen": "home"},
+    {"from": "9:34", "to": "10:00", "on_screen": "army", "inset": "home, if an inset is available"},
+    {"from": "10:00", "to": "10:20", "on_screen": "home"},
+    {"from": "10:20", "to": "11:00", "on_screen": "army"},
+    {"from": "11:00", "to": "13:05", "on_screen": "home"},
+    {"from": "13:05", "to": "13:30", "on_screen": "army"},
+    {"from": "13:30", "to": "16:45", "on_screen": "home"},
+    {"from": "16:45", "to": "17:15", "on_screen": "home", "optional": true}
+  ],
+  "rules": [
+    "Move the picture slowly and land before the thing happens: be on the spot 2 to 3 seconds of video before the time given.",
+    "While the picture is on the army, the panel keeps showing the home build. That is the point of the panel.",
+    "Never cut to the army between 9:01 and 9:20, or between 10:00 and 10:12: those are the moments the build is taught.",
+    "The game clock shown in the panel is the only clock. Hide any in-game clock that disagrees with it."
+  ]
+}

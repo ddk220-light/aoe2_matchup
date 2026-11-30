@@ -281,6 +281,31 @@ def main():
                     break
         b["built_by"] = sorted(who)
 
+    # a villager whose first act is a building: "builds the lumber camp, then wood"
+    for v in villagers:
+        mine = [b for b in buildings if v["n"] in b.get("built_by", []) and 0 <= b["placed_s"] - v["born_s"] <= 45 and v["born_s"] > 1]
+        v["first_build"] = mine[0]["name"] if mine else None
+        if mine:
+            after = [j for t, j in ((t, j) for t, j, x, y in tracks[v["unit_id"]]) if t > (mine[0]["built_s"] or mine[0]["placed_s"]) and j in RESOURCE_JOBS]
+            v["then_job"] = {"hunt": "boar"}.get(after[0], after[0]) if after else None
+        else:
+            v["then_job"] = None
+    for item in tc_queue:
+        if item["kind"] == "villager":
+            v = by_unit.get(item["unit_id"])
+            item["first_build"] = v["first_build"] if v else None
+            item["then_job"] = v["then_job"] if v else None
+
+    # the boar-like animals lured to the Town Center: who made the first hit
+    lures = []
+    for row in branch.get("boars", []):  # [id, kind, player, first_hit_s, dead_s, dist_to_tc, lured]
+        if row[2] != me_i:
+            continue
+        first = next((e for e in events["events"] if e[1] == "damage" and e[2] == row[0]), None)
+        fs = first_seen.get(str(row[0]))
+        lures.append({"animal_id": row[0], "animal": str(row[1]).lower(), "from": [fs[4], fs[5]] if fs else None,
+                      "first_hit_s": r1(row[3]), "dead_s": r1(row[4]), "lured_by_villager": vil_no.get(first[3]) if first else None})
+
     # ---- the opening army: damage events are [t_ms, "damage", victim, attacker, amount, _, killed]
     hits, deaths = [], []
     unit_kind = {u[0]: (u[1], u[2]) for u in branch["units"]}
@@ -348,6 +373,7 @@ def main():
         "buildings": buildings,
         "walls": walls,
         "villagers": villagers,
+        "lures": lures,
         "villager_moves": grouped,
         "villager_jobs": {"note": "each villager's job at every 5-second sample: [t_s, job]; only changes are listed",
                           "by_villager": {str(vil_no[uid]): [[r1(t), job] for i, (t, job, x, y) in enumerate(tr)

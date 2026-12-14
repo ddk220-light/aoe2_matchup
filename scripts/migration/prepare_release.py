@@ -3,12 +3,27 @@
 No provider credentials, production HTTP calls, or data generation are involved.
 Generated directories are disposable. Public assets use an explicit allowlist.
 """
+import argparse
+try:
+    import fcntl
+except ImportError:
+    fcntl = None
 import hashlib
 import json
+import os
 from pathlib import Path
 import re
 import shutil
 import sys
+
+PARSER = argparse.ArgumentParser(description="Seal release artifacts.")
+PARSER.add_argument(
+    "--service",
+    choices=["all", "frontend", "backend"],
+    default="all",
+    help="Which deployment service directories to publish.",
+)
+ARGS, _ = PARSER.parse_known_args()
 
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT))
@@ -45,6 +60,12 @@ def resolve_media(value):
     if isinstance(value, list): return [resolve_media(v) for v in value]
     return value
 public_catalog = resolve_media(public_catalog)
+LOCK_PATH = ROOT / '.migration-cache/prepare_release.lock'
+LOCK_PATH.parent.mkdir(parents=True, exist_ok=True)
+_lock_file = LOCK_PATH.open('w')
+if fcntl is not None:
+    fcntl.flock(_lock_file.fileno(), fcntl.LOCK_EX)
+
 exports = ROOT/'.migration-cache/exports'
 data = export_data(exports)
 civilization_pages = export_pages(ROOT, exports, data, media, public_catalog)
@@ -130,7 +151,10 @@ existing_sources = {r.get('source') for r in config.get('redirects', [])}
 for r in extra_redirects:
     if r['source'] not in existing_sources:
         config.setdefault('redirects', []).append(r)
-(ROOT/'vercel.json').write_bytes(json_bytes(config))
+if ARGS.service == 'all':
+    new_vercel = json_bytes(config)
+    if (ROOT/'vercel.json').read_bytes() != new_vercel:
+        (ROOT/'vercel.json').write_bytes(new_vercel)
 
 source_files = backend_sources | set(public_sources.values())
 # The build-side page builders and their verbatim snippets.
@@ -162,7 +186,7 @@ release_id = digest(json_bytes({'sources':source_hashes, 'about':digest(json_byt
                                'public_catalog':digest(json_bytes(public_catalog)), 'data':data,
                                'media':publication['media_version']}))
 # Build into temporary directories; only publish after every artifact has copied.
-stages = [p.with_name(p.name+'.next') for p in [BACKEND, PUBLIC, GENERATED]]
+stages = [p.with_name(f'{p.name}.next.{os.getpid()}') for p in [BACKEND, PUBLIC, GENERATED]]
 for stage in stages:
     shutil.rmtree(stage, ignore_errors=True); stage.mkdir(parents=True)
 b, p, g = stages
@@ -243,6 +267,15 @@ assert manifest['frontend_public_bytes'] < manifest['retention']['size_budget_by
 manifest['frontend']['data/release.json']=digest((p/'data/release.json').read_bytes())
 manifest['frontend_public_bytes']+= (p/'data/release.json').stat().st_size
 for folder in [b, g]: (folder/'release.json').write_bytes(json_bytes(manifest))
-for target, stage in zip([BACKEND, PUBLIC, GENERATED], stages):
-    shutil.rmtree(target, ignore_errors=True); stage.rename(target)
+targets = [
+    ('backend', BACKEND, b),
+    ('frontend', PUBLIC, p),
+    ('frontend', GENERATED, g),
+]
+for owner, target, stage in targets:
+    if ARGS.service in ('all', owner):
+        shutil.rmtree(target, ignore_errors=True)
+        stage.rename(target)
+    else:
+        shutil.rmtree(stage, ignore_errors=True)
 print(json.dumps({k:manifest[k] for k in ['release_id', 'backend_bytes', 'frontend_public_bytes']}))

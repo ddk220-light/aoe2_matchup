@@ -1,8 +1,64 @@
 ---
 import BaseLayout from '../layouts/BaseLayout.astro';
 import about from '../generated/about.json';
+const bodyHtml = about.body.replace(/<div class="page-header">[\s\S]*?<\/div>\s*/i, '');
 ---
 <BaseLayout>
   <style slot="head" is:global set:html={about.style} />
-  <Fragment set:html={about.body} />
+  <section class="portal-banner-wrap" style="--portal-banner-img: url('/static/img/banner-chronicle.webp')">
+    <div class="portal-banner">
+      <div class="portal-banner-top">
+        <div class="portal-entity-left">
+          <div>
+            <h1>How AoE2 Matchup works</h1>
+            <p class="portal-entity-sub">The data and the simulation behind every stat, score, and matchup.</p>
+          </div>
+        </div>
+        <div class="portal-kpis">
+          <div class="portal-kpi"><span class="portal-kpi-val">56</span><span class="portal-kpi-lbl">Civilizations</span></div>
+          <div class="portal-kpi"><span class="portal-kpi-val">555</span><span class="portal-kpi-lbl">Unit Variants</span></div>
+          <div class="portal-kpi"><span class="portal-kpi-val">27</span><span class="portal-kpi-lbl">Unit Cap</span></div>
+          <div class="portal-kpi"><span class="portal-kpi-val">185872</span><span class="portal-kpi-lbl">Game Patch</span></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <main class="portal-grid about-portal">
+    <div class="portal-main">
+      <div class="portal-sec-head">
+        <h2>Simulation &amp; Scoring Methodology</h2>
+        <a href="/">Launch Simulator &rarr;</a>
+      </div>
+      <div class="portal-box about-prose-box">
+        <Fragment set:html={bodyHtml} />
+      </div>
+    </div>
+
+    <aside class="portal-side">
+      <div class="portal-sec-head">
+        <h2>Key Constants</h2>
+        <a href="/units">+ Rankings</a>
+      </div>
+      <div class="portal-box">
+        <div class="portal-matchup-row"><span>Game Build</span><span>185872</span></div>
+        <div class="portal-matchup-row"><span>Resource Weights</span><span>1.0F : 0.9W : 1.1G</span></div>
+        <div class="portal-matchup-row"><span>Max Units / Side</span><span>27 units</span></div>
+        <div class="portal-matchup-row"><span>Score Median</span><span>50.0 pts</span></div>
+        <div class="portal-matchup-row"><span>Base Age</span><span>Post-Imperial</span></div>
+      </div>
+
+      <div class="portal-sec-head">
+        <h2>Explore Tools</h2>
+      </div>
+      <div class="portal-box">
+        <a class="portal-matchup-row" href="/"><span>Battle Simulator</span><span>Interactive V3</span></a>
+        <a class="portal-matchup-row" href="/units"><span>Unit Rankings</span><span>All Lines</span></a>
+        <a class="portal-matchup-row" href="/matchup-advisor"><span>Matchup Advisor</span><span>Civ Counter-Plan</span></a>
+        <a class="portal-matchup-row" href="/matchups"><span>Unit Matchups</span><span>Directory</span></a>
+        <a class="portal-matchup-row" href="/civilizations"><span>Civilizations</span><span>All 56</span></a>
+        <a class="portal-matchup-row" href="/patches"><span>Patch Notes</span><span>Balance Swings</span></a>
+      </div>
+    </aside>
+  </main>
 </BaseLayout>

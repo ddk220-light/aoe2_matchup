@@ -6,13 +6,15 @@ import SiteFooter from '../components/site/SiteFooter.astro';
 import '../styles/base.css';
 import '../styles/navigation.css';
 import '../styles/foundations.css';
+import '../styles/skins.css';
+import '../styles/portal.css';
 const {page = about, title = page.title, metadata = true, assets = false} = Astro.props;
 // Stylesheets and fonts are owned by this app; only document links are kept.
 const links = page.links.filter(link => ['canonical', 'icon', 'alternate', 'prev', 'next'].includes(link.rel));
-const fonts = 'https://fonts.googleapis.com/css2?family=Crimson+Pro:wght@500;600;700&family=Source+Sans+3:ital,wght@0,400;0,500;0,600;0,700;1,400&display=swap';
+const fonts = 'https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700&family=EB+Garamond:wght@600;700&family=Noto+Sans:ital,wght@0,400;0,500;0,600;0,700;1,400&display=swap';
 ---
 <!doctype html>
-<html lang="en">
+<html lang="en" data-theme="dark" data-skin="aoe2">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
@@ -24,9 +26,6 @@ const fonts = 'https://fonts.googleapis.com/css2?family=Crimson+Pro:wght@500;600
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link rel="stylesheet" href={fonts} />
-    <script is:inline>
-      try { var t = localStorage.getItem('aoe2-theme'); if (t) document.documentElement.setAttribute('data-theme', t); } catch (e) {}
-    </script>
     <script>
       import '../lib/telemetry.mjs';
     </script>

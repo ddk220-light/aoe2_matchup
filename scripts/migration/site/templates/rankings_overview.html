@@ -20,6 +20,7 @@
         results; each category's score information explains its method. Scores are published separately
         from the live simulator.
     </p>
+    <div class="rankings-ssr-grid">
     {% for group in rankings_overview %}
     <div class="rankings-ssr-group">
         <h3>Best {{ group.label }}</h3>
@@ -33,6 +34,7 @@
         </table>
     </div>
     {% endfor %}
+    </div>
     <nav class="rankings-ssr-lines" aria-label="Unit line guides">
         <h3>Unit line guides</h3>
         <ul>

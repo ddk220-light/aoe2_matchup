@@ -1,10 +1,15 @@
 ---
+export const prerender = false;
 import BaseLayout from '../../layouts/BaseLayout.astro';
 import Media from '../../components/Media.astro';
 import media from '../../generated/media-manifest.json';
 import samples from '../../generated/gallery.json';
 import release from '../../generated/release.json';
 import catalog from '../../generated/public-catalog.json';
+import {isPublicHost} from '../../lib/site-policy.mjs';
+if (isPublicHost(Astro.url.hostname)) {
+  return new Response('Not found', {status: 404, headers: {'Cache-Control': 'no-store'}});
+}
 const sheet=catalog.sheets.Champion;
 ---
 <BaseLayout title="AoE2 Matchup — media and data review" metadata={false}>

@@ -6,6 +6,7 @@ the source tree next to this file.
 """
 import importlib
 import json
+import os
 from pathlib import Path
 import sys
 import time
@@ -33,7 +34,6 @@ app = website.app
 advisor_cache = ExactCache(RELEASE["release_id"])
 website.get_matchup_sims = advisor_cache.wrap("sims", website.get_matchup_sims)
 website.get_matchup_recommendations = advisor_cache.wrap("recommendations", website.get_matchup_recommendations)
-# This project is an isolated candidate, with no production domain or credentials.
 app.config.update(SEARCH_INDEXING='false', MAX_CONTENT_LENGTH=4_500_000)
 INITIALIZATION_MS = (time.perf_counter()-STARTED)*1000
 
@@ -58,13 +58,23 @@ def candidate_headers(response):
     response.headers['X-AoE2-Release'] = RELEASE['release_id']
     response.headers['X-AoE2-Simulation-Version'] = RELEASE['components']['simulator']['version']
     response.headers['X-AoE2-Engine-Version'] = RELEASE['components']['engine']['version']
-    response.headers['Cache-Control'] = 'no-store'
+    is_cacheable_read = (
+        request.method in {'GET', 'HEAD'}
+        and response.status_code == 200
+        and request.path.startswith('/api/')
+    )
     if request.endpoint == 'cached_advisor' and response.status_code == 200:
         response.headers['Cache-Control'] = 'public, max-age=31536000, immutable'
         response.headers['Vercel-CDN-Cache-Control'] = 'public, s-maxage=31536000'
+    elif is_cacheable_read:
+        response.headers['Cache-Control'] = 'public, max-age=300, stale-while-revalidate=86400'
+        response.headers['Vercel-CDN-Cache-Control'] = 'public, s-maxage=86400, stale-while-revalidate=604800'
+    else:
+        response.headers['Cache-Control'] = 'no-store'
     response.headers['Server-Timing'] = f"backend;dur={(time.perf_counter()-g.migration_started)*1000:.2f}"
-    rss = resource.getrusage(resource.RUSAGE_SELF).ru_maxrss * (1024 if sys.platform == 'linux' else 1)
-    response.headers['Server-Timing'] += f', rss;desc="{rss}"'
+    if os.environ.get('AOE2_DEBUG_TIMING') == '1':
+        rss = resource.getrusage(resource.RUSAGE_SELF).ru_maxrss * (1024 if sys.platform == 'linux' else 1)
+        response.headers['Server-Timing'] += f', rss;desc="{rss}"'
     return response
 
 @app.get('/_internal/release')

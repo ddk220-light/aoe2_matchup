@@ -4,16 +4,95 @@ Matchup hub and landing data come from the reference DB; the rankings overview
 reuses the API's unit-line projection so the two cannot diverge.
 """
 from functools import lru_cache
+import gzip
+import json
 import sqlite3
 
 from .content import POPULAR_MATCHUPS
-from .sources import REF_DB_PATH, connect_readonly, unit_line_data
+from .sources import GOLDEN_DIR, REF_DB_PATH, connect_readonly, unit_line_data
 
 
 def _reference():
     conn = connect_readonly(REF_DB_PATH)
     conn.row_factory = sqlite3.Row
     return conn
+
+
+@lru_cache(maxsize=1)
+def _advisor_verdict_lookup():
+    """Load pre-computed equal-resource matchup verdicts from the advisor DB."""
+    db_path = GOLDEN_DIR / "civ_matchups_first_pass.db"
+    metrics_path = GOLDEN_DIR / "advisor_cell_metrics.json.gz"
+    if not db_path.exists():
+        return {}, {}
+    conn = connect_readonly(db_path)
+    try:
+        units = {}
+        for row in conn.execute("SELECT id, data FROM units"):
+            d = json.loads(row[1])
+            units[f"{d['civilization']}/{d['slug']}"] = d["id"]
+        cells = {
+            (r[0], r[1]): (r[2], r[3], r[4], r[5])
+            for r in conn.execute("SELECT a, b, outcome, evidence_type, count_a, count_b FROM cells")
+        }
+    finally:
+        conn.close()
+    metrics = {}
+    if metrics_path.exists():
+        raw = json.loads(gzip.decompress(metrics_path.read_bytes()))
+        metrics = {(r[0], r[1]): r[2] for r in raw.get("cells", [])}
+    return units, (cells, metrics)
+
+
+def landing_verdict(civ_a, unit_a, civ_b, unit_b):
+    """Return pre-computed equal-resource verdict dict for (a, b), or None."""
+    units, payload = _advisor_verdict_lookup()
+    if not units:
+        return None
+    cells, metrics = payload
+    uid_a = units.get(f"{civ_a}/{unit_a}")
+    uid_b = units.get(f"{civ_b}/{unit_b}")
+    if uid_a is None or uid_b is None:
+        return None
+    if uid_a == uid_b:
+        return {"winner": "tie", "count_a": 27, "count_b": 27, "outcome": "equivalent"}
+    swapped = False
+    cell = cells.get((uid_a, uid_b))
+    val = metrics.get((uid_a, uid_b))
+    if cell is None:
+        cell = cells.get((uid_b, uid_a))
+        val = metrics.get((uid_b, uid_a))
+        swapped = True
+    if cell is None:
+        return None
+    outcome, _evidence, ca, cb = cell
+    if swapped:
+        ca, cb = cb, ca
+        if outcome == "a_win":
+            outcome = "b_win"
+        elif outcome == "b_win":
+            outcome = "a_win"
+        if val is not None:
+            val = -val
+    if outcome == "a_win":
+        winner = "a"
+    elif outcome == "b_win":
+        winner = "b"
+    elif outcome == "close_uncertain" and val is not None and val != 0:
+        winner = "a" if val > 0 else "b"
+    else:
+        winner = "tie"
+    return {"winner": winner, "count_a": int(ca), "count_b": int(cb), "outcome": outcome}
+
+
+def all_landing_verdicts(pairs):
+    """Build compact verdict lookup keyed by 'civA/unitA|civB/unitB' for landing pairs."""
+    out = {}
+    for ca, ua, cb, ub in pairs:
+        v = landing_verdict(ca, ua, cb, ub)
+        if v is not None:
+            out[f"{ca}/{ua}|{cb}/{ub}"] = v
+    return out
 
 
 @lru_cache(maxsize=1)

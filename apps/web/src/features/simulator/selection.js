@@ -64,9 +64,7 @@ export function readBattleOptions(teamState, seed) {
     return {
         teams,
         army,
-        engagement_mode: document.getElementById("rangedBuffer")?.checked
-            ? "ranged_buffer"
-            : "direct",
+        engagement_mode: "direct",
         seed,
     };
 }

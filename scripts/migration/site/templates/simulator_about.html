@@ -1,21 +1,45 @@
-{#- Verbatim from the retired Flask template simulate.html (section#home-about). Only the text inside the
-    tags is published, so keep it byte-exact (whitespace and escaping included). -#}
+{#- Crawlable homepage directory & quick-run preset matchups below the simulator.
+    Preserves #home-about, civilization count, and all 6 core navigation links. -#}
 <section id="home-about" class="home-about" aria-label="About AoE2 Matchup">
     <div class="home-about-inner">
-        <h2>Age of Empires II matchups, simulated</h2>
-        <p>
-            Choose supported land units from <strong>{{ simulation_civilization_count }} civilizations</strong>
-            and compare armies at full Imperial upgrades. Seeded battles model movement, targeting,
-            attacks, projectiles, and supported special mechanics. Results estimate the outcome under
-            your selected battle conditions; published rankings use their own recorded settings.
-            <a href="/about">How it works →</a>
-        </p>
-        <ul class="home-about-tools">
-            <li><a href="/units"><strong>Unit Rankings</strong><span>Compare published scores by unit category</span></a></li>
-            <li><a href="/civilizations"><strong>Civilizations</strong><span>Each civ's strengths &amp; best units</span></a></li>
-            <li><a href="/matchup-advisor"><strong>Matchup Advisor</strong><span>What to build against any civ</span></a></li>
-            <li><a href="/matchups"><strong>Unit Matchups</strong><span>Head-to-head for every unique unit</span></a></li>
-            <li><a href="/patches"><strong>Patch Tracker</strong><span>What each balance update changed</span></a></li>
-        </ul>
+        <div class="home-about-grid">
+            <div class="home-about-panel">
+                <div class="home-panel-head">
+                    <h2>Quick-Run Matchups</h2>
+                    <a href="/matchups">All unique matchups →</a>
+                </div>
+                <ul class="preset-matchup-list">
+                    <li><a href="/?civ1=Franks&unit1=paladin&civ2=Bulgarians&unit2=halberdier&autorun=1"><span>Franks Paladin vs Bulgarians Halberdier</span><em>Cav vs Halb</em></a></li>
+                    <li><a href="/?civ1=Varangians&unit1=elite_varangian_guard&civ2=Aztecs&unit2=champion&autorun=1"><span>Varangian Guard vs Aztecs Champion</span><em>DLC Infantry</em></a></li>
+                    <li><a href="/?civ1=Saxons&unit1=elite_hearth_troop_saxons&civ2=Goths&unit2=elite_huskarl_goths&autorun=1"><span>Saxons Hearth Troop vs Huskarl</span><em>Anti-Archer</em></a></li>
+                    <li><a href="/?civ1=Saracens&unit1=elite_mameluke_saracens&civ2=Franks&unit2=paladin&autorun=1"><span>Elite Mameluke vs Franks Paladin</span><em>Ranged Anti-Cav</em></a></li>
+                    <li><a href="/?civ1=Varangians&unit1=elite_jarl_varangians&civ2=Hindustanis&unit2=heavy_camel&autorun=1"><span>Varangians Jarl vs Imperial Camel</span><em>Heavy Cav</em></a></li>
+                    <li><a href="/?civ1=Britons&unit1=arbalester&civ2=Mayans&unit2=imp_elite_skirm&autorun=1"><span>Britons Arbalester vs Elite Skirmisher</span><em>Ranged Counter</em></a></li>
+                    <li><a href="/?civ1=Mongols&unit1=elite_mangudai_mongols&civ2=Saxons&unit2=elite_hearth_troop_saxons&autorun=1"><span>Elite Mangudai vs Hearth Troop</span><em>Kite Test</em></a></li>
+                    <li><a href="/?civ1=Poles&unit1=elite_obuch_poles&civ2=Danes&unit2=elite_jomsviking_danes&autorun=1"><span>Elite Obuch vs Danes Jomsviking</span><em>Armor Strip</em></a></li>
+                </ul>
+            </div>
+            <div class="home-about-panel">
+                <div class="home-panel-head">
+                    <h2>Database &amp; Analysis Tools</h2>
+                    <a href="/about">How it works →</a>
+                </div>
+                <p class="home-about-copy">
+                    Choose supported land units from <strong>{{ simulation_civilization_count }} civilizations</strong>
+                    and compare armies at full Imperial upgrades. Seeded battles model movement, targeting,
+                    attacks, projectiles, and supported special mechanics. Results estimate the outcome under
+                    your selected battle conditions; published rankings use their own recorded settings.
+                </p>
+                <table class="home-tools-table">
+                    <tbody>
+                        <tr><th><a href="/units">Unit Rankings</a></th><td>Equal-cost round-robin scores across Infantry, Ranged, Cavalry, Siege &amp; Naval</td></tr>
+                        <tr><th><a href="/civilizations">Civilizations</a></th><td>Power-unit tiers, unique bonuses, and missing upgrades for every civ</td></tr>
+                        <tr><th><a href="/matchup-advisor">Matchup Advisor</a></th><td>Best main + support compositions and counters for any civ matchup</td></tr>
+                        <tr><th><a href="/matchups">Unit Matchups</a></th><td>Pre-computed stat comparisons for every unique-unit pairing</td></tr>
+                        <tr><th><a href="/patches">Patch Tracker</a></th><td>Stat diffs, ranking shifts, and matchup swings per balance update</td></tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
     </div>
 </section>

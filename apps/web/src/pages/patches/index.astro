@@ -2,12 +2,70 @@
 import BaseLayout from '../../layouts/BaseLayout.astro';
 import pages from '../../generated/remaining-pages.json';
 import '../../features/remaining/patch.css';
-const p=pages.patch_index;
+const p = pages.patch_index;
+const latestBuild = p.patches[0]?.build_number || '185872';
 ---
 <BaseLayout page={p.frame}>
- <div class="page-header"><h1>Patch Notes</h1><p class="subtitle">What each balance update changed, and how far it moved the affected units' matchups in simulation.</p></div>
- <div class="patch-wrap">
- {!p.patches.length && <div class="empty">No patches recorded yet.</div>}
- {p.patches.map(patch=><div class="patch-card"><div class="patch-head"><h2><a href={'/patches/'+patch.build_number}>{patch.title}</a></h2><span class="patch-date">{patch.release_date}</span>{patch.source_url&&<a class="patch-link" href={patch.source_url} target="_blank" rel="noopener">Official notes ↗</a>}</div><div class="patch-summary" set:html={patch.summary_html}/></div>)}
- </div>
+ <section class="portal-banner-wrap" style="--portal-banner-img: url('/static/img/banner-chronicle.webp')">
+  <div class="portal-banner">
+   <div class="portal-banner-top">
+    <div class="portal-entity-left">
+     <div>
+      <h1>Patch Notes</h1>
+      <p class="portal-entity-sub">What each balance update changed, and how far it moved the affected units' matchups in simulation.</p>
+     </div>
+    </div>
+    <div class="portal-kpis">
+     <div class="portal-kpi"><span class="portal-kpi-val">{p.patches.length}</span><span class="portal-kpi-lbl">Tracked Patches</span></div>
+     <div class="portal-kpi"><span class="portal-kpi-val">{latestBuild}</span><span class="portal-kpi-lbl">Latest Update</span></div>
+     <div class="portal-kpi"><span class="portal-kpi-val">1:0.9:1.1</span><span class="portal-kpi-lbl">F:W:G Weight</span></div>
+    </div>
+   </div>
+  </div>
+ </section>
+
+ <main class="portal-grid">
+  <div class="portal-main">
+   <div class="portal-sec-head">
+    <h2>Balance History</h2>
+    <a href="/units">Unit Rankings &rarr;</a>
+   </div>
+   {!p.patches.length && <div class="empty">No patches recorded yet.</div>}
+   {p.patches.map(patch => (
+    <article class="patch-card">
+     <div class="patch-head">
+      <h2><a href={'/patches/' + patch.build_number}>{patch.title}</a></h2>
+      <span class="patch-date">{patch.release_date}</span>
+      {patch.source_url && <a class="patch-link" href={patch.source_url} target="_blank" rel="noopener">Official notes ↗</a>}
+     </div>
+     <div class="patch-summary" set:html={patch.summary_html} />
+    </article>
+   ))}
+  </div>
+
+  <aside class="portal-side">
+   <div class="portal-sec-head">
+    <h2>Tracked Updates</h2>
+    <a href="/about">+ Methodology</a>
+   </div>
+   <div class="portal-box">
+    {p.patches.map(patch => (
+     <a class="portal-matchup-row" href={'/patches/' + patch.build_number}>
+      <span>{patch.title}</span>
+      <span>{patch.release_date}</span>
+     </a>
+    ))}
+   </div>
+
+   <div class="portal-sec-head">
+    <h2>Analysis Tools</h2>
+   </div>
+   <div class="portal-box">
+    <a class="portal-matchup-row" href="/"><span>Battle Simulator</span><span>V3 Arena</span></a>
+    <a class="portal-matchup-row" href="/units"><span>Unit Rankings</span><span>Leaderboard</span></a>
+    <a class="portal-matchup-row" href="/matchup-advisor"><span>Matchup Advisor</span><span>Civ vs Civ</span></a>
+    <a class="portal-matchup-row" href="/civilizations"><span>Civilizations</span><span>All 56</span></a>
+   </div>
+  </aside>
+ </main>
 </BaseLayout>

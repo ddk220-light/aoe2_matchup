@@ -14,8 +14,10 @@ mirrors it) and its apps/backend directory on sys.path, then import
 import json
 import os
 import sqlite3
-from collections import defaultdict
+import time
+from collections import defaultdict, deque
 from functools import lru_cache
+from threading import Lock
 
 from flask import Flask, jsonify, redirect, request
 from aoe2x.advisor.best_units import (
@@ -145,15 +147,20 @@ def _seo_canonical_redirects():
 
 
 
+@lru_cache(maxsize=1)
+def _armor_classes_map():
+    conn = get_ref_db()
+    try:
+        rows = conn.execute("SELECT id, name FROM armor_classes ORDER BY id").fetchall()
+        return {str(row["id"]): row["name"] for row in rows}
+    finally:
+        conn.close()
+
+
 @app.route("/api/armor-classes")
 def api_armor_classes():
     """Get all armor class names."""
-    conn = get_ref_db()
-    cursor = conn.cursor()
-    cursor.execute("SELECT id, name FROM armor_classes ORDER BY id")
-    classes = {str(row["id"]): row["name"] for row in cursor.fetchall()}
-    conn.close()
-    return jsonify(classes)
+    return jsonify(_armor_classes_map())
 
 
 @lru_cache(maxsize=1)
@@ -689,9 +696,37 @@ def api_matchup_recommendations(civ_a, civ_b):
     return jsonify(result)
 
 
+_MATCHUP_SIMS_LOCK = Lock()
+_MATCHUP_SIMS_BUCKETS = defaultdict(deque)
+_MATCHUP_SIMS_LIMIT = 20
+_MATCHUP_SIMS_WINDOW_S = 60.0
+
+
+def _matchup_sims_rate_limited():
+    if app.testing:
+        return False
+    forwarded = request.headers.get("X-Forwarded-For", "")
+    client_ip = (forwarded.split(",")[0].strip() if forwarded else "") or request.remote_addr or "unknown"
+    now = time.monotonic()
+    cutoff = now - _MATCHUP_SIMS_WINDOW_S
+    with _MATCHUP_SIMS_LOCK:
+        bucket = _MATCHUP_SIMS_BUCKETS[client_ip]
+        while bucket and bucket[0] < cutoff:
+            bucket.popleft()
+        if len(bucket) >= _MATCHUP_SIMS_LIMIT:
+            return True
+        bucket.append(now)
+    return False
+
+
 @app.route("/api/matchup-sims", methods=["POST"])
 def api_matchup_sims():
     """Run cross-matchup simulations between two civs' power units."""
+    if _matchup_sims_rate_limited():
+        resp = jsonify({"error": "Too many simulation requests. Please wait a minute and retry."})
+        resp.status_code = 429
+        resp.headers["Retry-After"] = str(int(_MATCHUP_SIMS_WINDOW_S))
+        return resp
     data = request.get_json()
     if not data:
         return jsonify({"error": "JSON body required"}), 400

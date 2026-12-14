@@ -1,20 +1,124 @@
 ---
 import BaseLayout from '../layouts/BaseLayout.astro';
 import pages from '../generated/remaining-pages.json';
+import catalog from '../generated/public-catalog.json';
+import {roster} from '../features/civilizations/data';
 import '../features/remaining/matchups.css';
-const p=pages.matchups;
-const frame={...p.frame,links:p.frame.links.filter(l=>l.href!=='/static/css/matchups.css')};
+
+const p = pages.matchups;
+const frame = {...p.frame, links: p.frame.links.filter(l => l.href !== '/static/css/matchups.css')};
+
+type SpriteEntry = {url?: string; url_blue?: string; slug?: string};
+const sprites = catalog.sprites as Record<string, SpriteEntry>;
+const icons = catalog.icons as Record<string, string>;
+const civEmblems = Object.fromEntries(roster.map(c => [c.name, c.emblem?.url || '']));
+
+const spriteBySlug: Record<string, {a: string; b: string}> = {};
+for (const entry of Object.values(sprites)) {
+  if (entry?.slug && (entry.url || entry.url_blue)) {
+    spriteBySlug[entry.slug] = {a: entry.url_blue || entry.url || '', b: entry.url || entry.url_blue || ''};
+  }
+}
+const aliasUnitNames: Record<string, string> = {
+  heavy_camel: 'Heavy Camel Rider',
+  imp_elite_skirm: 'Elite Skirmisher',
+  elite_eagle: 'Elite Eagle Warrior',
+  heavy_cav_archer: 'Heavy Cavalry Archer',
+};
+for (const [slug, unitName] of Object.entries(aliasUnitNames)) {
+  const entry = sprites[unitName];
+  if (entry) spriteBySlug[slug] = {a: entry.url_blue || entry.url || '', b: entry.url || entry.url_blue || ''};
+}
+
+const groupSprite = (unit: string) =>
+  sprites[unit]?.url || sprites[unit.replace(/^Elite /, '')]?.url || icons[unit] || '';
+
+const pairSprites = (url: string) => {
+  const parts = url.replace(/^\/+|\/+$/g, '').split('/');
+  const s1 = parts[2] || '';
+  const s2 = parts[4] || '';
+  return {
+    left: spriteBySlug[s1]?.a || '',
+    right: spriteBySlug[s2]?.b || '',
+  };
+};
 ---
 <BaseLayout page={frame}>
- <div class="page-header"><h1>Unit Matchups</h1><p class="subtitle">Every unique unit against every other, side by side at full upgrades. Find a unit, pick its opponent.</p></div>
+ <section class="portal-banner-wrap" style="--portal-banner-img: url('/static/img/banner-advisor.webp')">
+  <div class="portal-banner">
+   <div class="portal-banner-top">
+    <div class="portal-entity-left">
+     <div>
+      <h1>Unit Matchups</h1>
+      <p class="portal-entity-sub">Every unique unit against every other, side by side at full upgrades. Find a unit, pick its opponent.</p>
+     </div>
+    </div>
+    <div class="portal-kpis">
+     <div class="portal-kpi"><span class="portal-kpi-val">{p.groups.length}</span><span class="portal-kpi-lbl">Unique Units</span></div>
+     <div class="portal-kpi"><span class="portal-kpi-val">{p.popular.length}</span><span class="portal-kpi-lbl">Popular Pairs</span></div>
+     <div class="portal-kpi"><span class="portal-kpi-val">185872</span><span class="portal-kpi-lbl">Game Patch</span></div>
+    </div>
+   </div>
+  </div>
+ </section>
+
  <main class="container matchups-page">
-  {p.popular.length>0 && <section class="popular-matchups"><h2 class="section-title">Common questions</h2><ul class="popular-matchups-list">{p.popular.map(([label,url])=><li><a href={url}>{label}</a></li>)}</ul></section>}
+  {p.popular.length > 0 && (
+   <section class="popular-matchups">
+    <div class="portal-sec-head">
+     <h2 class="section-title">Common questions</h2>
+     <a href="/">Launch Simulator &rarr;</a>
+    </div>
+    <ul class="popular-matchups-list">
+     {p.popular.map(([label, url]) => {
+       const pair = pairSprites(url);
+       return (
+        <li>
+         <a href={url}>
+          <span class="pm-icons">
+           {pair.left && <img src={pair.left} alt="" width="24" height="24" loading="lazy" decoding="async" />}
+          </span>
+          <span class="pm-label">{label}</span>
+          <span class="pm-icons">
+           {pair.right && <img src={pair.right} alt="" width="24" height="24" loading="lazy" decoding="async" />}
+          </span>
+         </a>
+        </li>
+       );
+     })}
+    </ul>
+   </section>
+  )}
+
   <section>
-   <div class="matchups-head"><h2 class="section-title">Unique units</h2><input type="search" class="civ-filter" id="matchupFilter" placeholder="Filter by unit or civilization" aria-label="Filter by unit or civilization" autocomplete="off" spellcheck="false"/></div>
-   <div id="matchupGroups">{p.groups.map(group=><details class="matchup-group" data-search={`${group.unit} ${group.civ}`.toLowerCase()}>
-    <summary><span class="matchup-group-unit">{group.unit}</span><span class="matchup-group-civ">{group.civ}</span><span class="matchup-group-count">{group.links.length} matchups</span></summary>
-    <ul class="matchup-link-list">{group.links.map(link=><li><a href={link.url}>{link.label.startsWith(group.unit+' vs ')?'vs '+link.label.slice(group.unit.length+4):link.label}</a></li>)}</ul>
-   </details>)}</div>
+   <div class="matchups-head portal-sec-head">
+    <h2 class="section-title">Unique units</h2>
+    <input type="search" class="civ-filter" id="matchupFilter" placeholder="Filter by unit or civilization" aria-label="Filter by unit or civilization" autocomplete="off" spellcheck="false"/>
+   </div>
+   <div id="matchupGroups">
+    {p.groups.map(group => {
+      const sprite = groupSprite(group.unit);
+      const crest = civEmblems[group.civ] || '';
+      return (
+       <details class="matchup-group" data-search={`${group.unit} ${group.civ}`.toLowerCase()}>
+        <summary>
+         {sprite && <img class="mg-sprite" src={sprite} alt="" width="28" height="28" loading="lazy" decoding="async" />}
+         <span class="matchup-group-unit">{group.unit}</span>
+         <span class="matchup-group-civ">
+          {crest && <img class="mg-crest" src={crest} alt="" width="18" height="18" loading="lazy" decoding="async" />}
+          {group.civ}
+         </span>
+         <span class="matchup-group-count">{group.links.length} matchups</span>
+        </summary>
+        <ul class="matchup-link-list">
+         {group.links.map(link => (
+          <li><a href={link.url}>{link.label.startsWith(group.unit + ' vs ') ? 'vs ' + link.label.slice(group.unit.length + 4) : link.label}</a></li>
+         ))}
+        </ul>
+       </details>
+      );
+    })}
+   </div>
    <p class="civ-chooser-empty" id="matchupNone" hidden>No unit or civilization matches that.</p>
   </section>
  </main>

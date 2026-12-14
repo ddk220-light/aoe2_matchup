@@ -1,5 +1,5 @@
 import {isPublicHost} from './site-policy.mjs';
-import {operation} from './operations.mjs';
+import {operation, trackEvent} from './operations.mjs';
 
 const id = 'G-MYNEW08LBR';
 const publicPage = () => isPublicHost(location.hostname)
@@ -7,20 +7,33 @@ const publicPage = () => isPublicHost(location.hostname)
     && window[`ga-disable-${id}`] !== true;
 const stages = new Set(['configuration_ready', 'configuration_error', 'worker_ready',
     'first_frame', 'simulation_error', 'media_error']);
+const funnelEvents = new Set([
+    'battle_started', 'battle_completed', 'unit_selected',
+    'rankings_filtered', 'advisor_queried', 'social_click', 'share_link_copied',
+]);
 
 if (publicPage()) {
     window.dataLayer = window.dataLayer || [];
     window.gtag = function () { window.dataLayer.push(arguments); };
+    const current = new URL(location.href);
     const url = new URL(location.origin + location.pathname);
-    // Retain campaign attribution without ever transmitting protection credentials
-    // or arbitrary query values. The existing Analytics property stays unchanged.
-    for (const key of ['utm_source','utm_medium','utm_campaign','utm_content','utm_term']) {
-        if (new URL(location.href).searchParams.has(key))
-            url.searchParams.set(key, new URL(location.href).searchParams.get(key).slice(0, 100));
+    // Retain campaign attribution and safe matchup params without arbitrary query values.
+    for (const key of ['utm_source', 'utm_medium', 'utm_campaign', 'utm_content', 'utm_term',
+        'civ1', 'unit1', 'civ2', 'unit2', 'mode']) {
+        if (current.searchParams.has(key))
+            url.searchParams.set(key, current.searchParams.get(key).slice(0, 100));
+    }
+    let pageReferrer = '';
+    if (document.referrer) {
+        try {
+            const ref = new URL(document.referrer);
+            pageReferrer = ref.origin + ref.pathname;
+        } catch {
+            pageReferrer = '';
+        }
     }
     window.gtag('js', new Date());
-    window.gtag('config', id, {page_location:url.href,
-        page_referrer:document.referrer ? new URL(document.referrer).origin : ''});
+    window.gtag('config', id, {page_location: url.href, page_referrer: pageReferrer});
     const script = document.createElement('script');
     script.async = true;
     script.src = `https://www.googletagmanager.com/gtag/js?id=${id}`;
@@ -35,6 +48,20 @@ window.addEventListener('aoe2-operation', ({detail}) => {
     // Recheck exclusion at send time, including a test flag set after initialization.
     window.gtag('event', 'aoe2_operation', {stage:detail.stage,
         duration_ms:detail.duration_ms, non_interaction:true});
+});
+window.addEventListener('aoe2-event', ({detail}) => {
+    if (!publicPage() || !funnelEvents.has(detail?.name) || typeof window.gtag !== 'function') return;
+    const safeParams = {};
+    for (const [k, v] of Object.entries(detail.params || {})) {
+        if (typeof v === 'string' || typeof v === 'number' || typeof v === 'boolean') {
+            safeParams[k] = typeof v === 'string' ? v.slice(0, 100) : v;
+        }
+    }
+    window.gtag('event', detail.name, safeParams);
+});
+document.addEventListener('click', event => {
+    const link = event.target?.closest?.('a[data-social]');
+    if (link) trackEvent('social_click', {platform: link.dataset.social || 'unknown'});
 });
 document.addEventListener('error', event => {
     if (event.target instanceof HTMLImageElement) operation('media_error');

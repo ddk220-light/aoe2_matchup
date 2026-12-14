@@ -152,13 +152,23 @@ def test_site_url_and_verification_tokens_come_from_the_environment(monkeypatch)
 
 
 def test_social_links_feed_json_ld_same_as(monkeypatch):
-    for name in ('SOCIAL_DISCORD_URL', 'SOCIAL_YOUTUBE_URL', 'SOCIAL_INSTAGRAM_URL'):
+    for name in ('SOCIAL_DISCORD_URL', 'SOCIAL_YOUTUBE_URL', 'SOCIAL_INSTAGRAM_URL', 'SOCIAL_TIKTOK_URL'):
         monkeypatch.delenv(name, raising=False)
-    assert config.social_links() == {'discord': None, 'youtube': 'https://www.youtube.com/@AoE2Matchup', 'instagram': None}
-    assert schema(pages.simulator_frame(), 'WebApplication')['sameAs'] == ['https://www.youtube.com/@AoE2Matchup']
+    assert config.social_links() == {
+        'discord': None,
+        'youtube': 'https://www.youtube.com/@AoE2Matchup',
+        'instagram': 'https://www.instagram.com/aoe2matchup/',
+        'tiktok': 'https://www.tiktok.com/@aoe2matchup',
+    }
+    assert schema(pages.simulator_frame(), 'WebApplication')['sameAs'] == [
+        'https://www.youtube.com/@AoE2Matchup',
+        'https://www.instagram.com/aoe2matchup/',
+        'https://www.tiktok.com/@aoe2matchup',
+    ]
     monkeypatch.setenv('SOCIAL_DISCORD_URL', 'https://discord.gg/example')
     monkeypatch.setenv('SOCIAL_YOUTUBE_URL', 'https://youtube.com/@example')
     monkeypatch.setenv('SOCIAL_INSTAGRAM_URL', 'https://instagram.com/example')
+    monkeypatch.setenv('SOCIAL_TIKTOK_URL', '')
     assert schema(pages.simulator_frame(), 'WebApplication')['sameAs'] == [
         'https://discord.gg/example', 'https://youtube.com/@example', 'https://instagram.com/example']
 

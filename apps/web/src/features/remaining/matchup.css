@@ -1,5 +1,10 @@
 /* Unit versus unit page */
 .matchup-landing { padding-bottom: 40px; }
+.versus-verdict { max-width: 760px; margin: 4px 0 18px; padding: 12px 16px; background: var(--surface-elevated); border: 1px solid var(--border); border-left: 3px solid var(--gold); border-radius: 3px; }
+.versus-verdict.is-winner-a { border-left-color: var(--team1); }
+.versus-verdict.is-winner-b { border-left-color: var(--team2); }
+.verdict-kicker { display: block; font-size: var(--fs-xs); font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em; color: var(--text-muted); margin-bottom: 4px; }
+.verdict-headline { margin: 0; font-size: var(--fs-md); font-weight: 600; color: var(--text); line-height: 1.4; }
 .visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 .versus { width: min(100%, 760px); border-collapse: collapse; margin: 6px 0 22px; }
 .versus thead th { vertical-align: bottom; padding: 0 16px 12px; text-align: right; font-weight: 400; border-bottom: 2px solid var(--border-light); }

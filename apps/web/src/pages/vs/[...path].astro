@@ -13,12 +13,17 @@ if(parts.length!==4||!pages.valid_civs.includes(ca)||!pages.valid_civs.includes(
 const pretty=s=>s.replaceAll('_',' ').replace(/\b\w/g,c=>c.toUpperCase());
 const an=a.unit_name||pretty(ua),bn=b.unit_name||pretty(ub),canonical=`https://aoe2matchup.com/vs/${ca}/${ua}/${cb}/${ub}`;
 const title=`${an} (${ca}) vs ${bn} (${cb}) — Who Wins? | AoE2 Simulator`;
-const description=`Simulated 1v1 result for ${an} (${ca}) versus ${bn} (${cb}) in Age of Empires II at full upgrades. Stat comparison, costs, armor classes, and a live battle simulator to test it yourself.`;
+const rawVerdict=pages.landing_verdicts?.[`${ca}/${ua}|${cb}/${ub}`];
+const revVerdict=!rawVerdict?pages.landing_verdicts?.[`${cb}/${ub}|${ca}/${ua}`]:null;
+const verdict=rawVerdict||(revVerdict?{winner:revVerdict.winner==='a'?'b':revVerdict.winner==='b'?'a':'tie',count_a:revVerdict.count_b,count_b:revVerdict.count_a,outcome:revVerdict.outcome}:null);
+const verdictText=verdict?(verdict.winner==='a'?`In equal-resource Imperial Age simulations (${verdict.count_a} ${an} vs ${verdict.count_b} ${bn}), ${ca} ${an} ${verdict.outcome==='close_uncertain'?'narrowly beats':'beats'} ${cb} ${bn}.`:verdict.winner==='b'?`In equal-resource Imperial Age simulations (${verdict.count_a} ${an} vs ${verdict.count_b} ${bn}), ${cb} ${bn} ${verdict.outcome==='close_uncertain'?'narrowly beats':'beats'} ${ca} ${an}.`:`In equal-resource Imperial Age simulations (${verdict.count_a} ${an} vs ${verdict.count_b} ${bn}), this matchup is an even toss-up.`):null;
+const description=verdictText?`${verdictText} Full upgraded stats, costs, and live battle simulator for ${an} (${ca}) vs ${bn} (${cb}).`:`Simulated result for ${an} (${ca}) versus ${bn} (${cb}) in Age of Empires II at full upgrades. Stat comparison, costs, armor classes, and a live battle simulator to test it yourself.`;
 const int=n=>Math.trunc(n||0);
 const structured=[{'@context':'https://schema.org','@type':'FAQPage',mainEntity:[
- {'@type':'Question',name:`Who wins, ${an} (${ca}) or ${bn} (${cb})?`,acceptedAnswer:{'@type':'Answer',text:`Run the live battle simulator at ${canonical} to see the tick-by-tick result. The page shows full upgraded stats, costs, and armor classes for both units.`}},
+ {'@type':'Question',name:`Who wins, ${an} (${ca}) or ${bn} (${cb})?`,acceptedAnswer:{'@type':'Answer',text:verdictText?`${verdictText} Run variations live at ${canonical}.`:`Run the live battle simulator at ${canonical} to see the tick-by-tick result. The page shows full upgraded stats, costs, and armor classes for both units.`}},
  ...[[a,an,ca],[b,bn,cb]].map(([u,name,civ])=>({'@type':'Question',name:`What are the full stats for ${name}?`,acceptedAnswer:{'@type':'Answer',text:`${name} (${civ}, Imperial Age, fully upgraded): ${int(u.final_hp)} HP, ${int(u.final_attack)} attack, ${int(u.final_melee_armor)}/${int(u.final_pierce_armor)} armor.`}}))
  ]},{'@context':'https://schema.org','@type':'BreadcrumbList',itemListElement:[['Home','/'],['Matchups','/matchups'],[`${an} vs ${bn}`,`/vs/${ca}/${ua}/${cb}/${ub}`]].map(([name,path],i)=>({'@type':'ListItem',position:i+1,name,item:'https://aoe2matchup.com'+path}))}];
+const simUrl=`/?civ1=${encodeURIComponent(ca)}&unit1=${encodeURIComponent(ua)}&civ2=${encodeURIComponent(cb)}&unit2=${encodeURIComponent(ub)}&autorun=1`;
 const frame=frameFor(pages.landing_frame,title,description,canonical,structured);
 const related=[];for(const [civ,slug,name] of pages.related_units){if(civ===ca||civ===cb)continue;related.push([`/vs/${ca}/${ua}/${civ}/${slug}`,`${an} vs ${name}`],[`/vs/${civ}/${slug}/${cb}/${ub}`,`${name} vs ${bn}`]);if(related.length>=12)break;}
 Astro.response.headers.set('Cache-Control','public, max-age=0, must-revalidate');
@@ -42,6 +47,12 @@ const sides=[{key:'a',name:an,civ:ca,emblem:emblems[ca],sprite:catalog.sprites[a
   <p class="subtitle">{ca} {an} against {cb} {bn}, both fully upgraded in the Imperial Age.</p>
  </div>
  <main class="container matchup-landing">
+  {verdict && (
+    <section class:list={['versus-verdict', `is-winner-${verdict.winner}`]} aria-label="Simulated verdict">
+      <span class="verdict-kicker">Simulated Verdict · Equal Resources</span>
+      <p class="verdict-headline">{verdictText}</p>
+    </section>
+  )}
   <table class="versus">
    <thead><tr><th scope="col"><span class="visually-hidden">Stat</span></th>
     {sides.map(side=><th scope="col" class={`versus-unit versus-${side.key}`}>{side.sprite&&<img src={side.sprite} alt="" width="72" height="72" loading="eager" decoding="async"/>}<span class="versus-name">{side.name}</span><span class="versus-civ">{side.emblem&&<img src={side.emblem} alt="" width="18" height="18"/>}{side.civ}</span></th>)}
@@ -49,7 +60,7 @@ const sides=[{key:'a',name:an,civ:ca,emblem:emblems[ca],sprite:catalog.sprites[a
    <tbody>{rows.map(([label,av,bv,lead])=><tr><th scope="row">{label}</th><td class:list={{lead:lead==='a'}}>{av}</td><td class:list={{lead:lead==='b'}}>{bv}</td></tr>)}</tbody>
   </table>
   <div class="versus-action">
-   <a class="btn btn-gold versus-run" href={`/?a_civ=${ca}&a_unit=${ua}&b_civ=${cb}&b_unit=${ub}`}>Watch this fight in the simulator</a>
+   <a class="btn btn-gold versus-run" href={simUrl}>Watch this fight in the simulator</a>
    <p>Stats alone do not settle it. The simulator plays the fight out with armor classes, attack delays, projectile travel, charges and every special ability.</p>
   </div>
   <p class="body-copy">These are the Imperial Age stats with every blacksmith, university and unique technology the civilization has, plus the civilization bonuses that apply to the unit. For the wider picture see the <a href="/units">unit rankings</a> or the <a href={`/civilizations/${ca.toLowerCase()}`}>{ca}</a> and <a href={`/civilizations/${cb.toLowerCase()}`}>{cb}</a> pages.</p>

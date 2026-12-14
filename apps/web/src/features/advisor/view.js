@@ -1,4 +1,5 @@
 import {buildAdvisorRecommendations} from './model.mjs';
+import {trackEvent} from '../../lib/operations.mjs';
 
 /** Advisor UI: saved matchup evidence, never on-demand simulations. */
 export function mountAdvisor(config) {
@@ -89,6 +90,7 @@ export function mountAdvisor(config) {
             const rows = data.opponents[selectedRight];
             if (!rows?.length) throw new Error('No saved comparison');
             renderComparison(rows);
+            trackEvent('advisor_queried', { civ_left: selectedLeft, civ_right: selectedRight });
             const picker = root.querySelector('.ma-picker').getBoundingClientRect();
             if (picker.top < 0 || picker.top > innerHeight * 0.5) scrollTo({top: 0});
             

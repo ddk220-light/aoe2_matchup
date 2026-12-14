@@ -571,6 +571,14 @@ def generate_reference_database(analyzer, ref_db_path=REF_DB_PATH):
     cursor.execute(
         "CREATE INDEX idx_battle_scores_lookup ON battle_scores (line_slug, age, score_type, civ_name);"
     )
+    cursor.executescript("""
+        CREATE INDEX IF NOT EXISTS idx_ref_units_lookup ON ref_units (civ_name, unit_slug, age);
+        CREATE INDEX IF NOT EXISTS idx_ref_units_slug_age ON ref_units (unit_slug, age);
+        CREATE INDEX IF NOT EXISTS idx_ref_techs_applied_uid ON ref_techs_applied (ref_unit_id);
+        CREATE INDEX IF NOT EXISTS idx_ref_stat_chain_uid ON ref_stat_chain (ref_unit_id, step_order);
+        CREATE INDEX IF NOT EXISTS idx_ref_special_effects_uid ON ref_special_effects (ref_unit_id);
+        CREATE INDEX IF NOT EXISTS idx_ref_projectiles_uid ON ref_projectiles (ref_unit_id);
+    """)
 
     # Class names from unit data
     class_names = {}

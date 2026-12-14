@@ -104,6 +104,58 @@ export function fittedMapZoom({ width, height, spanX, spanY, compact = false }) 
 }
 
 
+export function productionCorridorZoom({
+  width,
+  height,
+  map,
+  orientation = VIEW_ORIENTATION,
+}) {
+  if (!Number.isFinite(width) || width <= 0 || !Number.isFinite(height) || height <= 0) {
+    throw new RangeError("viewport width and height must be positive finite numbers");
+  }
+  const proj = createProjection({
+    mapWidth: map.width,
+    mapHeight: map.height,
+    tileWidth: TILE_WIDTH,
+    tileHeight: TILE_HEIGHT,
+    originX: 0,
+    originY: 0,
+    orientation,
+    projection: "isometric",
+  });
+  const clearingTiles = (map.tiles || []).filter((t) => t.terrain_name === "DIRT_1");
+  const tiles = clearingTiles.length > 0 ? clearingTiles : (map.tiles || []);
+  let minX = Infinity;
+  let maxX = -Infinity;
+  let minY = Infinity;
+  let maxY = -Infinity;
+  for (const t of tiles) {
+    for (const [cx, cy] of [[t.x, t.y], [t.x + 1, t.y], [t.x + 1, t.y + 1], [t.x, t.y + 1]]) {
+      const pt = proj.tileToScreen(cx, cy, t.elevation ?? 0);
+      if (pt.x < minX) minX = pt.x;
+      if (pt.x > maxX) maxX = pt.x;
+      if (pt.y < minY) minY = pt.y;
+      if (pt.y > maxY) maxY = pt.y;
+    }
+  }
+  const dirtSpanX = Math.max(TILE_WIDTH, maxX - minX);
+  const dirtSpanY = Math.max(TILE_HEIGHT, maxY - minY);
+  const isHorizontal = orientation === "default";
+  const frameSpanX = isHorizontal ? dirtSpanX + TILE_WIDTH * 1.1 : dirtSpanX + TILE_WIDTH * 0.65;
+  const frameSpanY = isHorizontal ? dirtSpanY + TILE_HEIGHT * 3.5 : dirtSpanY + TILE_HEIGHT * 2.2;
+  const padX = isHorizontal ? 20 : 12;
+  const padY = isHorizontal ? 20 : 16;
+  const zoom = Math.min(
+    Math.max(1, width - padX) / frameSpanX,
+    Math.max(1, height - padY) / frameSpanY,
+  );
+  return {
+    zoom,
+    centre: { x: (minX + maxX) / 2, y: (minY + maxY) / 2 },
+  };
+}
+
+
 export function productionUnitVisualClass(unit) {
   const identity = [
     unit?.slug,
@@ -600,8 +652,11 @@ export function createMapRenderer(canvas, map, {
     throw new RangeError("production unit scale must be positive");
   }
   const ctx = canvas.getContext("2d");
-  const scene = buildRenderScene(map, { orientation: VIEW_ORIENTATION });
-  function buildProjection(mode) {
+  let activeOrientation = VIEW_ORIENTATION;
+  let mirrorX = false;
+  let productionCentre = null;
+  let scene = buildRenderScene(map, { orientation: activeOrientation });
+  function buildProjection(mode, orientation = activeOrientation) {
     return createProjection({
       mapWidth: map.width,
       mapHeight: map.height,
@@ -609,12 +664,12 @@ export function createMapRenderer(canvas, map, {
       tileHeight: TILE_HEIGHT,
       originX: 0,
       originY: 0,
-      orientation: VIEW_ORIENTATION,
+      orientation,
       projection: mode,
     });
   }
   let projectionMode = "isometric";
-  let projection = buildProjection(projectionMode);
+  let projection = buildProjection(projectionMode, activeOrientation);
 
   // Centre of the projected map, in world units. The isometric footprint is a
   // diamond centred on x = 0; the top-down footprint is a square whose centre
@@ -622,6 +677,9 @@ export function createMapRenderer(canvas, map, {
   function mapCentreWorld() {
     if (projectionMode === "orthographic") {
       return { x: map.width * TILE_WIDTH / 4, y: map.height * TILE_WIDTH / 4 };
+    }
+    if (state.presentation === "production" && productionCentre) {
+      return productionCentre;
     }
     return MAP_CENTRE_WORLD;
   }
@@ -656,7 +714,10 @@ export function createMapRenderer(canvas, map, {
     present(snapshot) {
       state.simulationSnapshot = snapshot;
       state.mode = "simulation";
-      state.units = buildSimulationScene(snapshot, { mapWidth: map.width });
+      state.units = buildSimulationScene(snapshot, {
+        mapWidth: map.width,
+        orientation: activeOrientation,
+      });
       if (state.selectedUnit) {
         state.selectedUnit = state.units.find(
           ({ reference_id: id }) => id === state.selectedUnit.reference_id,
@@ -667,15 +728,17 @@ export function createMapRenderer(canvas, map, {
   });
 
   function worldToCanvas(point) {
+    const dx = (point.x - mapCentreWorld().x) * state.zoom;
     return {
-      x: state.width / 2 + state.panX + (point.x - mapCentreWorld().x) * state.zoom,
+      x: state.width / 2 + state.panX + (mirrorX ? -dx : dx),
       y: state.height / 2 + state.panY + (point.y - mapCentreWorld().y) * state.zoom,
     };
   }
 
   function canvasToWorld(x, y) {
+    const dx = (x - state.width / 2 - state.panX) / state.zoom;
     return {
-      x: (x - state.width / 2 - state.panX) / state.zoom + mapCentreWorld().x,
+      x: (mirrorX ? -dx : dx) + mapCentreWorld().x,
       y: (y - state.height / 2 - state.panY) / state.zoom + mapCentreWorld().y,
     };
   }
@@ -1406,21 +1469,55 @@ export function createMapRenderer(canvas, map, {
       ? map.height * TILE_WIDTH / 2
       : map.height * TILE_HEIGHT;
     const compactCorridor = state.presentation === "production";
-    state.fitZoom = fittedMapZoom({
-      width: state.width,
-      height: state.height,
-      spanX,
-      spanY,
-      compact: compactCorridor,
-    });
-    if (state.presentation === "production") {
-      // Production has no pan/zoom controls. Keep its framing responsive as
-      // rails collapse, the phone rotates, or the canvas changes dimensions.
+    if (compactCorridor && projectionMode === "isometric") {
+      const nextOrientation = state.width > state.height ? "default" : VIEW_ORIENTATION;
+      mirrorX = nextOrientation === "default";
+      if (nextOrientation !== activeOrientation) {
+        activeOrientation = nextOrientation;
+        scene = buildRenderScene(map, { orientation: activeOrientation });
+        projection = buildProjection(projectionMode, activeOrientation);
+        state.formationUnits = buildFormationScene(state.formationUnits, {
+          mapWidth: map.width,
+          orientation: activeOrientation,
+        });
+        state.units = state.simulationSnapshot
+          ? buildSimulationScene(state.simulationSnapshot, {
+            mapWidth: map.width,
+            orientation: activeOrientation,
+          })
+          : state.formationUnits;
+      }
+      const fit = productionCorridorZoom({
+        width: state.width,
+        height: state.height,
+        map,
+        orientation: activeOrientation,
+      });
+      productionCentre = fit.centre;
+      state.fitZoom = fit.zoom;
       state.zoom = state.fitZoom;
       state.panX = 0;
       state.panY = 0;
-    } else if (!Number.isFinite(state.zoom) || state.zoom === 1) {
-      state.zoom = state.fitZoom;
+    } else {
+      activeOrientation = VIEW_ORIENTATION;
+      mirrorX = false;
+      productionCentre = null;
+      state.fitZoom = fittedMapZoom({
+        width: state.width,
+        height: state.height,
+        spanX,
+        spanY,
+        compact: compactCorridor,
+      });
+      if (state.presentation === "production") {
+        // Production has no pan/zoom controls. Keep its framing responsive as
+        // rails collapse, the phone rotates, or the canvas changes dimensions.
+        state.zoom = state.fitZoom;
+        state.panX = 0;
+        state.panY = 0;
+      } else if (!Number.isFinite(state.zoom) || state.zoom === 1) {
+        state.zoom = state.fitZoom;
+      }
     }
     draw();
   }
@@ -1481,7 +1578,10 @@ export function createMapRenderer(canvas, map, {
       };
     },
     setUnits(units) {
-      state.formationUnits = buildFormationScene(units, { mapWidth: map.width });
+      state.formationUnits = buildFormationScene(units, {
+        mapWidth: map.width,
+        orientation: activeOrientation,
+      });
       state.units = state.formationUnits;
       state.simulationSnapshot = null;
       state.mode = "formation";

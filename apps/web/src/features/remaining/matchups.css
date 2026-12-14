@@ -1,29 +1,194 @@
-/* Matchups index: every unique-unit pairing, grouped by unit and collapsed. */
-.matchups-page { padding-bottom: 40px; }
-.popular-matchups { margin: 0 0 30px; }
-.popular-matchups-list, .matchup-link-list {
-  list-style: none; margin: 0; padding: 0;
-  display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 2px 20px;
+/* Matchups index: balanced 2-col popular matchups with team sprites + icon-rich unique-unit accordions. */
+.matchups-page {
+  padding-bottom: 48px;
 }
-.popular-matchups-list a, .matchup-link-list a { display: block; padding: 4px 0; color: var(--text); font-size: var(--fs-base); }
-.popular-matchups-list a:hover, .matchup-link-list a:hover { color: var(--gold); text-decoration: underline; text-underline-offset: 3px; }
-.matchups-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 20px; margin-bottom: 6px; }
-.matchups-head .section-title, .matchups-head .civ-filter { margin: 0; }
-#matchupGroups { border-top: 1px solid var(--border-light); columns: 2; column-gap: 36px; }
-.matchup-group { border-bottom: 1px solid var(--border); break-inside: avoid; }
-.matchup-group[hidden] { display: none; }
-.matchup-group > summary { display: flex; align-items: baseline; gap: 10px; padding: 9px 4px; cursor: pointer; list-style: none; }
-.matchup-group > summary::-webkit-details-marker { display: none; }
-.matchup-group > summary::before { content: "+"; width: 12px; color: var(--text-dim); font-weight: 600; flex: none; }
-.matchup-group[open] > summary::before { content: "\2212"; }
-.matchup-group > summary:hover { background: var(--bg-hover); }
-.matchup-group-unit { font-weight: 600; color: var(--text); }
-.matchup-group-civ { color: var(--text-muted); font-size: var(--fs-sm); }
-.matchup-group-count { margin-left: auto; color: var(--text-dim); font-size: var(--fs-sm); }
-.matchup-group[open] { column-span: all; padding-bottom: 12px; }
-.matchup-group .matchup-link-list { padding: 2px 4px 4px 26px; }
+
+.popular-matchups {
+  margin: 0 0 34px;
+}
+
+.popular-matchups-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px 16px;
+}
+.popular-matchups-list li {
+  background-color: var(--bg-card);
+  background-image: var(--aoe-textile-bg);
+  background-size: 100% 100%, 256px 256px;
+  background-blend-mode: normal, overlay;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+}
+.popular-matchups-list a {
+  display: grid;
+  grid-template-columns: 28px minmax(0, 1fr) 28px;
+  align-items: center;
+  gap: 10px;
+  padding: 9px 12px;
+  color: var(--text);
+  font-size: var(--fs-base);
+  font-weight: 600;
+  text-decoration: none;
+}
+.popular-matchups-list a:hover {
+  background: rgba(205, 163, 81, 0.10);
+  color: var(--gold-light);
+}
+.pm-icons {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  background: #0F1119;
+  border: 1px solid rgba(184, 134, 45, 0.25);
+  border-radius: var(--radius-sm);
+}
+.pm-icons img {
+  width: 24px;
+  height: 24px;
+  object-fit: contain;
+}
+.pm-label {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.matchups-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px 20px;
+  margin-bottom: 12px;
+  padding-bottom: 8px;
+  border-bottom: 1px solid var(--border);
+}
+.matchups-head .section-title {
+  margin: 0;
+}
+.matchups-head .civ-filter {
+  margin: 0;
+  width: min(320px, 100%);
+}
+
+#matchupGroups {
+  columns: 2;
+  column-gap: 18px;
+}
+.matchup-group {
+  background-color: var(--bg-card);
+  background-image: var(--aoe-textile-bg);
+  background-size: 100% 100%, 256px 256px;
+  background-blend-mode: normal, overlay;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  margin-bottom: 8px;
+  break-inside: avoid;
+}
+.matchup-group[hidden] {
+  display: none;
+}
+.matchup-group > summary {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 9px 12px;
+  cursor: pointer;
+  list-style: none;
+}
+.matchup-group > summary::-webkit-details-marker {
+  display: none;
+}
+.matchup-group > summary::before {
+  content: "+";
+  width: 14px;
+  color: var(--gold);
+  font-weight: 700;
+  flex: none;
+}
+.matchup-group[open] > summary::before {
+  content: "\2212";
+}
+.matchup-group > summary:hover {
+  background: rgba(205, 163, 81, 0.08);
+}
+.mg-sprite {
+  width: 28px;
+  height: 28px;
+  object-fit: contain;
+  background: #0F1119;
+  border: 1px solid rgba(184, 134, 45, 0.25);
+  border-radius: var(--radius-sm);
+  padding: 2px;
+  flex: none;
+}
+.matchup-group-unit {
+  font-weight: 600;
+  color: var(--text);
+}
+.matchup-group-civ {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  color: var(--text-muted);
+  font-size: var(--fs-sm);
+}
+.mg-crest {
+  width: 18px;
+  height: 18px;
+  object-fit: contain;
+  flex: none;
+}
+.matchup-group-count {
+  margin-left: auto;
+  color: var(--text-dim);
+  font-size: var(--fs-sm);
+  font-variant-numeric: tabular-nums;
+  flex: none;
+}
+.matchup-group[open] {
+  column-span: all;
+  padding-bottom: 12px;
+}
+
+.matchup-link-list {
+  list-style: none;
+  margin: 0;
+  padding: 6px 14px 4px 40px;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  gap: 3px 18px;
+  border-top: 1px solid rgba(255, 255, 255, 0.06);
+}
+.matchup-link-list a {
+  display: block;
+  padding: 4px 0;
+  color: var(--text);
+  font-size: var(--fs-base);
+}
+.matchup-link-list a:hover {
+  color: var(--gold-light);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
 @media (max-width: 768px) {
-  #matchupGroups { columns: 1; }
-  .matchups-head .civ-filter { width: 100%; }
-  .matchup-group .matchup-link-list { padding-left: 4px; }
+  .popular-matchups-list {
+    grid-template-columns: 1fr;
+  }
+  #matchupGroups {
+    columns: 1;
+  }
+  .matchups-head .civ-filter {
+    width: 100%;
+  }
+  .matchup-link-list {
+    padding-left: 14px;
+  }
 }

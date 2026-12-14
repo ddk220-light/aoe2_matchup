@@ -30,4 +30,10 @@ assert.strictEqual(c.relics1, "2");
 assert.strictEqual(c.relics2, null);
 assert.strictEqual(c.kills1, null);
 assert.strictEqual(c.kills2, "3");
+
+const legacyAlias = readSimParams("?a_civ=Franks&a_unit=paladin&b_civ=Bulgarians&b_unit=halberdier");
+assert.strictEqual(legacyAlias.civ1, "Franks");
+assert.strictEqual(legacyAlias.unit1, "paladin");
+assert.strictEqual(legacyAlias.civ2, "Bulgarians");
+assert.strictEqual(legacyAlias.unit2, "halberdier");
 console.log("sim_params tests passed");

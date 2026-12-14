@@ -15,6 +15,9 @@ export const onRequest=defineMiddleware(async (context,next)=>{
   response = new Response(null,{status:context.request.method==='OPTIONS'?200:405,headers});
  } else response = await next();
  if(response.status>=400) response.headers.set('Cache-Control','no-store');
+ response.headers.set('X-Content-Type-Options','nosniff');
+ response.headers.set('Referrer-Policy','strict-origin-when-cross-origin');
+ response.headers.set('X-Frame-Options','SAMEORIGIN');
  const {url}=context;
  if(!isPublicHost(url.hostname)||url.pathname.startsWith('/migration-review/')) {
   response.headers.set('X-Robots-Tag','noindex, nofollow');

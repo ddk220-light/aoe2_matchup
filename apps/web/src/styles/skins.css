@@ -1,0 +1,227 @@
+/* ==========================================================================
+   AoE2 Matchup — Unified Obsidian & Gold Design System
+   Inspired by ageofempires.com/games/aoeiide/: #000 bars, #0F1119 canvas,
+   #181C29 obsidian-navy textile panels, metallic gold #FFDF91 -> #B8862D,
+   and royal teal #09597D interactive accents. Single committed dark theme.
+   ========================================================================== */
+
+:root,
+html[data-skin='aoe2'],
+html[data-theme='dark'] {
+  color-scheme: dark;
+
+  /* Typography */
+  --font-display: 'Cinzel', Georgia, serif;
+  --font-heading: 'EB Garamond', Georgia, serif;
+  --font-body: 'Noto Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  --font-mono: 'Noto Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+
+  /* Unified Container Rhythm — every route aligns to the exact same rails */
+  --container-site: min(100% - 2 * var(--gutter), 1240px);
+  --container-max: var(--container-site);
+  --container-data: var(--container-site);
+  --container-app: var(--container-site);
+
+  /* Obsidian Surfaces */
+  --bg: #0F1119;
+  --bg-deep: #000000;
+  --bg-card: #181C29;
+  --bg-warm: #1F2537;
+  --bg-hover: #262D42;
+  --surface: #181C29;
+  --surface-elevated: #202638;
+  --canvas-bg: #0A0D14;
+
+  /* Borders & Radii */
+  --border: rgba(184, 134, 45, 0.28);
+  --border-light: rgba(255, 255, 255, 0.09);
+  --radius-sm: 2px;
+  --radius-md: 4px;
+  --shadow-sm: 0 2px 6px rgba(0, 0, 0, 0.45);
+  --shadow-card: 0 8px 24px rgba(0, 0, 0, 0.55);
+
+  /* Ink & Contrast (Note: --ink* tokens color the #000000 nav/footer bars) */
+  --text: #E2E2E2;
+  --text-muted: #B6BCCB;
+  --text-dim: #8E95A6;
+  --ink: #000000;
+  --ink-text: #E2E2E2;
+  --ink-muted: #A9B0C0;
+  --ink-edge: rgba(184, 134, 45, 0.28);
+  --text-on-gold: #151008;
+
+  /* AoE2 Metallic Gold & Royal Teal Accents */
+  --gold: #CDA351;
+  --gold-light: #FFDF91;
+  --gold-dark: #9F6C2D;
+  --gold-glow: rgba(231, 192, 103, 0.20);
+  --gold-tint: rgba(205, 163, 81, 0.13);
+  --gold-cta: linear-gradient(180deg, #E7C067 0%, #CDA351 48%, #9F6C2D 100%);
+  --brass: #B8862D;
+  --accent: #E7C067;
+  --brand-bg: #9F6C2D;
+  --brand-fg: #FFDF91;
+  --link-data: #53DBDD;
+  --teal-cta: linear-gradient(180deg, #0B6A92 0%, #09597D 46%, #003456 100%);
+
+  /* Semantic Team & Performance Scale */
+  --team1: #4FA3FF;
+  --team2: #E05252;
+  --strong: #4ADE80;
+  --strong-tint: rgba(74, 222, 128, 0.14);
+  --signature: #E7C067;
+  --situational: #CDA351;
+  --situational-tint: rgba(205, 163, 81, 0.14);
+  --weak: #F87171;
+  --weak-tint: rgba(248, 113, 113, 0.14);
+  --poor: #EF4444;
+  --poor-tint: rgba(239, 68, 68, 0.14);
+  --up: #4ADE80;
+  --down: #F87171;
+
+  /* Shared textile overlay surface tokens */
+  --aoe-textile-bg:
+    linear-gradient(180deg, rgba(64, 80, 114, 0.26) 0%, rgba(24, 28, 41, 0.40) 100%),
+    url('/static/img/bg-textile.webp');
+  --aoe-gold-rule: linear-gradient(
+    90deg,
+    rgba(184, 134, 45, 0) 0%,
+    rgba(184, 134, 45, 0.55) 18%,
+    #FFDF91 50%,
+    rgba(184, 134, 45, 0.55) 82%,
+    rgba(184, 134, 45, 0) 100%
+  );
+}
+
+html {
+  background-color: #111521;
+  color: var(--text);
+  font-synthesis: none;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+body {
+  background-color: #111521;
+  background-image:
+    radial-gradient(ellipse 90% 440px at 50% 0%, rgba(64, 80, 114, 0.22), transparent 72%),
+    url('/static/img/bg-textile.webp');
+  background-size: 100% 100%, 256px 256px;
+  background-repeat: no-repeat, repeat;
+  background-blend-mode: normal, overlay;
+  color: var(--text);
+  font-family: var(--font-body);
+  font-size: 14px;
+  font-variant-numeric: tabular-nums;
+}
+
+h1, h2, h3, h4,
+.section-title,
+.page-header h1 {
+  font-family: var(--font-heading);
+  letter-spacing: 0.01em;
+}
+
+a {
+  color: var(--link-data);
+}
+a:hover {
+  color: var(--gold-light);
+}
+
+/* Crisp obsidian textile cards — no muddy gradients or bouncy radii */
+.portal-box,
+.pt-panel,
+.pt-draft-strip,
+.pt-settings-panel,
+.home-about-panel,
+.ma-chooser,
+.ma-slot,
+.ma-plan-body,
+.patch-card,
+.patch-detail-box,
+.about-prose-box,
+.rankings-ssr-group,
+.tier-section,
+.popular-matchups-list li,
+.matchup-group {
+  background-color: var(--bg-card);
+  background-image: var(--aoe-textile-bg);
+  background-size: 100% 100%, 256px 256px;
+  background-blend-mode: normal, overlay;
+  border-color: var(--border);
+  border-radius: var(--radius-md);
+}
+
+/* Primary AoE2 Metallic Gold Action Button */
+.btn-primary,
+.pt-action-btn.is-run {
+  background: var(--gold-cta);
+  color: var(--text-on-gold);
+  border: 1px solid var(--gold-light);
+  border-radius: var(--radius-sm);
+  font-family: var(--font-heading);
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-shadow: 0 1px 0 rgba(255, 255, 255, 0.25);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.35), 0 2px 8px rgba(0, 0, 0, 0.45);
+}
+.btn-primary:hover,
+.pt-action-btn.is-run:hover {
+  background: linear-gradient(180deg, #FFE8AB 0%, #E7C067 52%, #B8862D 100%);
+  color: var(--text-on-gold);
+  border-color: #FFF0C2;
+}
+
+/* Secondary AoE2 Royal Teal Action Button */
+.btn-secondary,
+.pt-action-btn:not(.is-run) {
+  background: var(--teal-cta);
+  color: var(--text);
+  border: 1px solid rgba(83, 219, 221, 0.32);
+  border-radius: var(--radius-sm);
+}
+.btn-secondary:hover,
+.pt-action-btn:not(.is-run):hover {
+  background: linear-gradient(180deg, #0D7AA8 0%, #09597D 55%, #02436B 100%);
+  color: #FFFFFF;
+  border-color: var(--gold);
+}
+
+/* Subtle metallic text treatment on display titles */
+.aoe-gold-text {
+  background: linear-gradient(180deg, #FFF0C4 0%, #E7C067 52%, #B8862D 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+
+.aoe-rule {
+  height: 1px;
+  border: 0;
+  background: var(--aoe-gold-rule);
+}
+
+/* Inputs & selects aligned to obsidian surface */
+input[type='text'],
+input[type='search'],
+input[type='number'],
+select {
+  background-color: var(--bg-deep);
+  color: var(--text);
+  border-color: var(--border);
+  border-radius: var(--radius-sm);
+}
+input:focus,
+select:focus {
+  border-color: var(--gold);
+  outline: none;
+  box-shadow: 0 0 0 2px rgba(205, 163, 81, 0.20);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}

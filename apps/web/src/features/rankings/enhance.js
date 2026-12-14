@@ -2,22 +2,72 @@
 import {buildTable,buildLineSelector,UNIT_LINES,LINE_LABELS,SCORE_KEYS,STAT_KEYS,rankingRowKey,compactProgressiveBonuses} from "./render.mjs";
 import {RankingsV3Model} from "./model.mjs";
 import {createPageData} from "./page-data.mjs";
+import {trackEvent} from "../../lib/operations.mjs";
 const config = JSON.parse(document.getElementById("ranking-config").textContent);
 const bootstrap = JSON.parse(document.getElementById("ranking-bootstrap").textContent);
 const rankingsData = createPageData();
-// The published animations are requested only on hover or row selection.
+// The published animations are requested on hover (inline + enlarged preview popover).
+let unitAnimPopover = null;
+function ensureAnimPopover() {
+    if (!unitAnimPopover) {
+        unitAnimPopover = document.createElement('div');
+        unitAnimPopover.id = 'unitAnimPreview';
+        unitAnimPopover.className = 'unit-anim-preview';
+        unitAnimPopover.hidden = true;
+        unitAnimPopover.innerHTML = '<img src="" alt="" width="108" height="108" /><strong></strong><span></span>';
+        document.body.appendChild(unitAnimPopover);
+    }
+    return unitAnimPopover;
+}
+function hideAnimPopover() {
+    if (unitAnimPopover) unitAnimPopover.hidden = true;
+}
 document.addEventListener('mouseover', event => {
-    const image = event.target.closest?.('img[data-anim-name]');
-    if (!image || image.contains(event.relatedTarget)) return;
-    const url = config.media[image.dataset.animName]?.animation;
-    if (!url) return;
-    image.dataset.staticSrc ??= image.getAttribute('src');
-    image.src = url;
+    const cell = event.target.closest?.('.unit-cell');
+    const image = event.target.closest?.('img[data-anim-name]') || cell?.querySelector?.('img[data-anim-name]');
+    if (!image) return;
+    const animUrl = config.media[image.dataset.animName]?.animation;
+    const staticUrl = image.dataset.staticSrc ?? image.getAttribute('src');
+    if (animUrl && !image.contains(event.relatedTarget)) {
+        image.dataset.staticSrc ??= staticUrl;
+        image.src = animUrl;
+    }
+    if (cell && (!cell.contains(event.relatedTarget)) && !window.matchMedia?.('(hover: none), (pointer: coarse)').matches) {
+        const previewSrc = animUrl || staticUrl;
+        if (previewSrc) {
+            const pop = ensureAnimPopover();
+            const popImg = pop.querySelector('img');
+            popImg.src = previewSrc;
+            popImg.alt = image.dataset.animName || '';
+            pop.querySelector('strong').textContent = image.dataset.animName || '';
+            const row = cell.closest('tr');
+            const civName = row?.querySelector('.civ-cell')?.textContent?.trim() || '';
+            pop.querySelector('span').textContent = civName;
+            pop.hidden = false;
+            const rect = cell.getBoundingClientRect();
+            const popW = pop.offsetWidth || 156;
+            const popH = pop.offsetHeight || 168;
+            const left = Math.min(window.innerWidth - popW - 12, rect.right + 12);
+            const top = Math.max(56, Math.min(window.innerHeight - popH - 12, rect.top + rect.height / 2 - popH / 2));
+            pop.style.left = `${Math.max(12, left)}px`;
+            pop.style.top = `${top}px`;
+        }
+    }
 });
 document.addEventListener('mouseout', event => {
     const image = event.target.closest?.('img[data-anim-name]');
-    if (image && !image.contains(event.relatedTarget) && image.dataset.staticSrc !== undefined) image.src = image.dataset.staticSrc;
+    if (image && !image.contains(event.relatedTarget) && image.dataset.staticSrc !== undefined) {
+        image.src = image.dataset.staticSrc;
+    }
+    const cell = event.target.closest?.('.unit-cell');
+    if (cell && !cell.contains(event.relatedTarget)) {
+        const img = cell.querySelector('img[data-anim-name]');
+        if (img && img.dataset.staticSrc !== undefined) img.src = img.dataset.staticSrc;
+        hideAnimPopover();
+    }
 });
+window.addEventListener('scroll', hideAnimPopover, { passive: true });
+document.addEventListener('click', hideAnimPopover);
 const RankingsScoreMethod = (() => {
     const METHODS = config.methods?.methods || {};
 
@@ -486,6 +536,21 @@ function scoreMethodCategory() {
     return null;
 }
 
+function onScoreMethodInfoEnter(event) {
+    const button = event.currentTarget;
+    const category = scoreMethodCategory();
+    const html =
+        typeof RankingsScoreMethod !== "undefined"
+            ? RankingsScoreMethod.buildHtml(category)
+            : "";
+    if (!html) return;
+    showHoverCard(button, html);
+}
+
+function onScoreMethodInfoLeave() {
+    hideHoverCard();
+}
+
 function onScoreMethodInfoClick(event) {
     event.preventDefault();
     event.stopPropagation();
@@ -850,6 +915,7 @@ async function selectLine(slug) {
     sortColumn = "ranking_score";
     sortDir = "desc";
     renderTable();
+    trackEvent("rankings_filtered", { line: slug });
     // Keep the address bar shareable (/units?line=<slug>) without polluting
     // browser history. The default tab keeps the clean /units URL.
     if (window.history && history.replaceState) {
@@ -897,6 +963,18 @@ function renderTable() {
                 inp.value.length;
         }
     }
+
+    const cntEl = document.getElementById("ptUnitsCount");
+    if (cntEl) cntEl.textContent = String(rendered.rows.length);
+    const topEl = document.getElementById("ptUnitsTop");
+    if (topEl) {
+        const topVal = rendered.rows[0]?.ranking_score ?? rendered.rows[0]?.anti_building_score ?? rendered.rows[0]?.naval_effectiveness;
+        topEl.textContent = topVal != null && topVal > -999 ? Number(topVal).toFixed(1) : "—";
+    }
+    const activeCiv = civFilter.trim().toLowerCase();
+    document.querySelectorAll("#ptCivJumpGrid [data-civ]").forEach((btn) => {
+        btn.classList.toggle("active", Boolean(activeCiv) && btn.dataset.civ.toLowerCase() === activeCiv);
+    });
 }
 
 function sortBy(column) {
@@ -975,7 +1053,8 @@ function exportCSV() {
 
 // ===== INIT =====
 Object.assign(window, {selectLine, renderTable, sortBy, toggleLine, toggleGroup, expandAll, collapseAll, exportCSV,
-    onScoreMethodInfoClick, onScoreCellEnter, onScoreCellLeave, onScoreCellClick, onStatCellEnter, onStatCellLeave, onStatCellClick});
+    onScoreMethodInfoEnter, onScoreMethodInfoLeave, onScoreMethodInfoClick, onScoreCellEnter, onScoreCellLeave, onScoreCellClick, onStatCellEnter, onStatCellLeave, onStatCellClick});
+document.addEventListener("keydown", (e) => { if (e.key === "Escape") unpinHoverCard(); });
 function renderLineSelector() {document.getElementById("lineSelector").innerHTML = buildLineSelector(currentLine,currentAge,config.media);}
 renderLineSelector();
 
@@ -1008,6 +1087,20 @@ async function initFromURL() {
         }
     }
 }
+document.getElementById("ptCivJumpGrid")?.addEventListener("click", (e) => {
+    const btn = e.target.closest("[data-civ]");
+    const inp = document.getElementById("civFilterInput");
+    if (!btn || !inp) return;
+    const same = inp.value.trim().toLowerCase() === btn.dataset.civ.toLowerCase();
+    inp.value = same ? "" : btn.dataset.civ;
+    renderTable();
+});
+document.getElementById("ptClearCiv")?.addEventListener("click", () => {
+    const inp = document.getElementById("civFilterInput");
+    if (!inp) return;
+    inp.value = "";
+    renderTable();
+});
 initFromURL();
 window.addEventListener("popstate", initFromURL);
 

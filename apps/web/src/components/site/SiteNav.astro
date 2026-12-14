@@ -1,5 +1,8 @@
 ---
-// Site header. Owned here: the active section is derived from the URL.
+// Site header: compact Dotabuff-inspired double-tier bar with global lookup + credibility strip.
+import simPage from '../../generated/simulator-page.json';
+import {roster} from '../../features/civilizations/data';
+
 const path = Astro.url.pathname.replace(/\/+$/, '') || '/';
 const sections = [
   {href: '/', label: 'Simulator', match: (p: string) => p === '/' || p.startsWith('/simulate')},
@@ -7,16 +10,36 @@ const sections = [
   {href: '/units', label: 'Rankings', match: (p: string) => p.startsWith('/units')},
   {href: '/civilizations', label: 'Civilizations', match: (p: string) => p.startsWith('/civilizations')},
 ];
+const lineEntries = [
+  ['Militia / Champion', '/units/militia'],
+  ['Spearman / Halberdier', '/units/spearman'],
+  ['Archer / Arbalester', '/units/archer'],
+  ['Skirmisher', '/units/skirmisher'],
+  ['Cavalry Archer', '/units/cavalry-archer'],
+  ['Knight / Paladin', '/units/knight'],
+  ['Light Cav / Hussar', '/units/light-cavalry'],
+  ['Camel Rider', '/units/camel'],
+  ['Hand Cannoneer', '/units/hand-cannoneer'],
+  ['Mangonel / Onager', '/units/mangonel'],
+  ['Scorpion', '/units/scorpion'],
+  ['Battering Ram', '/units/ram'],
+  ['Trebuchet', '/units/trebuchet'],
+  ['Bombard Cannon', '/units/bombard-cannon'],
+];
+const globalSearchIndex = [
+  ...roster.map(c => ({t: 'civ', label: c.name, sub: 'Civilization', url: `/civilizations/${c.slug}`})),
+  ...lineEntries.map(([label, url]) => ({t: 'line', label, sub: 'Unit Line', url})),
+  ...(simPage.search || []).slice(0, 120).map((u: {civ: string; name: string; slug: string}) => ({
+    t: 'unit', label: u.name, sub: `${u.civ} · Sim`, url: `/?civ1=${encodeURIComponent(u.civ)}&unit1=${encodeURIComponent(u.slug)}`
+  })),
+];
+const jsonSafe = (v: unknown) => JSON.stringify(v).replace(/</g, '\\u003c');
 ---
 <header class="site-nav">
   <div class="site-nav-inner">
     <a href="/" class="nav-brand" aria-label="AoE2 Matchup home">
-      <svg class="nav-brand-mark" viewBox="0 0 24 24" aria-hidden="true">
-        <path d="M12 2 4 5v6.2c0 5 3.3 8.9 8 10.8 4.7-1.9 8-5.8 8-10.800V5l-8-3Z" fill="currentColor" opacity=".18"/>
-        <path d="M12 2 4 5v6.2c0 5 3.3 8.9 8 10.8 4.7-1.9 8-5.8 8-10.800V5l-8-3Z" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/>
-        <path d="m8.2 8.2 7.6 7.600m0-7.6-7.6 7.6" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>
-      </svg>
-      <span>AoE2 Matchup</span>
+      <img class="nav-brand-crest" src="/static/img/logo-crest.webp" alt="" width="30" height="30" decoding="async" />
+      <span class="nav-brand-wordmark"><strong>AOE2</strong> MATCHUP</span>
     </a>
     <nav class="nav-links" id="navLinks" aria-label="Sections">
       {sections.map(s => {
@@ -24,15 +47,18 @@ const sections = [
         return <a href={s.href} class:list={['nav-link', {active}]} aria-current={active ? 'page' : undefined}>{s.label}</a>;
       })}
     </nav>
+    <div class="nav-search" id="globalNavSearch">
+      <input type="search" id="globalSearchInput" class="nav-search-input"
+             placeholder="Jump to civ or unit… (/)" autocomplete="off" spellcheck="false"
+             aria-label="Jump to civilization, unit, or line" />
+      <div class="nav-search-results" id="globalSearchResults" hidden></div>
+    </div>
     <div class="nav-aside">
-      <a href="/about" class:list={['nav-link', 'nav-link-quiet', {active: path.startsWith('/about')}]}>How it works</a>
-      <button class="theme-toggle-btn" id="themeToggle" type="button" aria-label="Switch colour theme" title="Switch colour theme">
-        <svg class="theme-icon theme-icon-moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.500A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.500Z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/></svg>
-        <svg class="theme-icon theme-icon-sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4" fill="none" stroke="currentColor" stroke-width="1.7"/><path d="M12 2.500v2.500M12 19v2.500M2.5 12H5M19 12h2.500M5.3 5.300l1.8 1.800M16.9 16.900l1.8 1.800M5.3 18.700l1.8-1.800M16.9 7.100l1.8-1.8" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>
-      </button>
+      <a href="/about" class:list={['nav-link', 'nav-link-quiet', {active: path.startsWith('/about')}]}>Methodology</a>
     </div>
   </div>
 </header>
+<script is:inline type="application/json" id="global-search-index" set:html={jsonSafe(globalSearchIndex)} />
 <script is:inline>
   (function () {
     var nav = document.querySelector('.site-nav');
@@ -44,12 +70,47 @@ const sections = [
     if (active && strip && strip.scrollWidth > strip.clientWidth) {
       strip.scrollLeft = Math.max(0, active.offsetLeft - (strip.clientWidth - active.offsetWidth) / 2);
     }
-    var button = document.getElementById('themeToggle');
-    button.addEventListener('click', function () {
-      var dark = document.documentElement.getAttribute('data-theme') === 'dark';
-      if (dark) document.documentElement.removeAttribute('data-theme');
-      else document.documentElement.setAttribute('data-theme', 'dark');
-      try { localStorage.setItem('aoe2-theme', dark ? 'light' : 'dark'); } catch (e) {}
-    });
+    // Global instant lookup (civs, unit lines, unique units)
+    var input = document.getElementById('globalSearchInput');
+    var box = document.getElementById('globalSearchResults');
+    var rawIndex = document.getElementById('global-search-index');
+    if (input && box && rawIndex) {
+      var items = JSON.parse(rawIndex.textContent || '[]');
+      var matches = [];
+      function render(q) {
+        var term = (q || '').trim().toLowerCase();
+        if (!term) { box.hidden = true; matches = []; return; }
+        matches = items.filter(function (it) {
+          return it.label.toLowerCase().indexOf(term) !== -1 || it.sub.toLowerCase().indexOf(term) !== -1;
+        }).slice(0, 12);
+        if (!matches.length) {
+          box.innerHTML = '<div class="nav-search-empty">No civ or unit match</div>';
+          box.hidden = false;
+          return;
+        }
+        box.innerHTML = matches.map(function (it, i) {
+          return '<a class="nav-search-item" href="' + it.url + '" data-idx="' + i + '"><span class="ns-label">' +
+            it.label.replace(/&/g,'&amp;').replace(/</g,'&lt;') + '</span><span class="ns-sub">' +
+            it.sub.replace(/&/g,'&amp;').replace(/</g,'&lt;') + '</span></a>';
+        }).join('');
+        box.hidden = false;
+      }
+      input.addEventListener('input', function () { render(input.value); });
+      input.addEventListener('focus', function () { if (input.value.trim()) render(input.value); });
+      input.addEventListener('blur', function () { setTimeout(function () { box.hidden = true; }, 160); });
+      input.addEventListener('keydown', function (e) {
+        if (e.key === 'Escape') { input.value = ''; box.hidden = true; input.blur(); }
+        if (e.key === 'Enter' && matches.length > 0) { e.preventDefault(); location.href = matches[0].url; }
+      });
+      document.addEventListener('keydown', function (e) {
+        if (e.key === '/' && !e.metaKey && !e.ctrlKey && !e.altKey) {
+          var tag = (document.activeElement && document.activeElement.tagName) || '';
+          if (tag !== 'INPUT' && tag !== 'TEXTAREA' && tag !== 'SELECT') {
+            e.preventDefault();
+            input.focus();
+          }
+        }
+      });
+    }
   })();
 </script>

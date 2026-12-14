@@ -11,7 +11,7 @@ import re
 
 from . import config
 from .content import UNIT_LINE_PAGES
-from .data import load_unit_for_landing, matchup_groups, popular_matchup_links, rankings_overview
+from .data import landing_verdict, load_unit_for_landing, matchup_groups, popular_matchup_links, rankings_overview
 from .metadata import head, website_json_ld
 from .patches import get_patch_overview, patch_index, patch_unit
 from .sources import (GOLDEN_DIR, REF_DB_PATH, SIM_REF_DB_PATH, advisor_catalog, civilization_overview,
@@ -217,7 +217,8 @@ def matchup_landing_frame(civ_a, unit_a, civ_b, unit_b):
                    f'and a live battle simulator to test it yourself.')
     path = f'/vs/{civ_a}/{unit_a}/{civ_b}/{unit_b}'
     canonical = config.site_url() + path
+    verdict = landing_verdict(civ_a, unit_a, civ_b, unit_b)
     structured = json_ld('matchup_landing.jsonld.html', site_url=config.site_url(), canonical_url=canonical,
-                         a=a, b=b, a_name=a_name, b_name=b_name, civ_a=civ_a, civ_b=civ_b)
+                         a=a, b=b, a_name=a_name, b_name=b_name, civ_a=civ_a, civ_b=civ_b, verdict=verdict)
     return head(path, title, description, structured, canonical=canonical, og_type='article',
                 host=config.site_host())

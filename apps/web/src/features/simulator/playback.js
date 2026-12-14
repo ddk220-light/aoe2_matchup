@@ -1,7 +1,7 @@
 import {ENGINE_ROOT} from './catalog.mjs';
 const {buildSelectionPreviewUnits, createMapRenderer} = await import(/* @vite-ignore */ `${ENGINE_ROOT}/v3-runtime/viewer/map-renderer.js`);
 import { WorkerSession } from "./worker-session.js";
-import {operation} from '../../lib/operations.mjs';
+import {operation, trackEvent} from '../../lib/operations.mjs';
 
 export function createPlaybackController({updateStats, syncPlayerControls, updateBattleWinner}) {
 function deepFreeze(value, visited = new Set()) {
@@ -27,7 +27,7 @@ class PageSim {
         this.playheadTick = 0;
         this.firstFrameRendered = false;
         this.animationFrame = null;
-        this.speedMultiplier = 1.0;
+        this.speedMultiplier = 1.7;
         this.state = "selecting";
         this.lastTimestamp = 0;
         this.resizeObserver = new ResizeObserver(() => this.renderer?.resize());
@@ -261,6 +261,11 @@ class PageSim {
             const winner = this.config.teams[winningTeam - 1];
             const remaining = Math.round(this.result.winnerHp);
             this.setStatus(`${winner.civ} ${winner.unit_name} wins · ${remaining} HP remaining`);
+            trackEvent('battle_completed', {
+                winner_civ: winner.civ,
+                winner_unit: winner.unit_name,
+                winner_team: winningTeam,
+            });
             syncPlayerControls();
         } else {
             this.animationFrame = requestAnimationFrame(() => this.loop());

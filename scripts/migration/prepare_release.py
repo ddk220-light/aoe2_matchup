@@ -90,6 +90,9 @@ public_sources = {}
 # Stylesheets and page scripts are bundled by the Astro app; only shared runtime files are copied.
 # static/js/unit_sprites.js has no source: it is written below from the public catalog.
 for name in ['img/favicon.png', 'img/og-default.png',
+             'img/banner-arena.webp', 'img/banner-rankings.webp',
+             'img/banner-advisor.webp', 'img/banner-chronicle.webp',
+             'img/bg-textile.webp', 'img/logo-crest.webp',
              'js/constants.js', 'js/api_client.js', 'js/v3_sim_worker.js']:
     public_sources['static/'+name] = ROOT/'apps/web/static'/name
 engine = ROOT/'aoe2x/js_simulation'
@@ -98,22 +101,35 @@ for path in (engine/'src').rglob('*.js'):
 for name in ['map-renderer.js', 'unit-sprite-geometry.js']:
     public_sources['v3-runtime/viewer/'+name] = engine/'viewer'/name
 
-# Cache only paths known to exist, so an initially missing immutable path does
-# not accidentally receive a one-year error cache policy.
-immutable_paths = ['/data/'+path.relative_to(exports/'data').as_posix()
-                   for path in (exports/'data').rglob('*.json')]
 catalog_url=f"/data/{publication['media_version']}/catalog.js"
-immutable_paths.append(catalog_url)
-immutable_paths += [engine_prefix+'/'+name for name in public_sources if name.startswith('v3-runtime/')]
-immutable_paths.append(engine_prefix+'/worker.js')
-for directory in sorted((ROOT/'.migration-cache/retained').glob('*')):
-    immutable_paths += ['/releases/site/'+directory.name+'/'+path.relative_to(directory).as_posix()
-                        for path in directory.rglob('*') if path.is_file()]
 config = json.loads((ROOT/'vercel.json').read_text())
-config['headers'] = [rule for rule in config['headers'] if not rule['source'].startswith(('/data/','/releases/'))]
-config['headers'] += [{'source':path,'headers':[{'key':'Cache-Control','value':'public, max-age=31536000, immutable'}]}
-                       for path in sorted(set(immutable_paths))]
-config['headers'].append({'source':'/data/release.json','headers':[{'key':'Cache-Control','value':'no-store'}]})
+security_headers = [
+    {'key': 'X-Content-Type-Options', 'value': 'nosniff'},
+    {'key': 'Referrer-Policy', 'value': 'strict-origin-when-cross-origin'},
+    {'key': 'X-Frame-Options', 'value': 'SAMEORIGIN'},
+    {'key': 'Strict-Transport-Security', 'value': 'max-age=63072000; includeSubDomains; preload'},
+]
+preserved_headers = [
+    rule for rule in config.get('headers', [])
+    if not rule['source'].startswith(('/data/', '/releases/'))
+    and not any(h.get('key') == 'X-Content-Type-Options' for h in rule.get('headers', []))
+]
+config['headers'] = preserved_headers + [
+    {'source': '/(.*)', 'headers': security_headers},
+    {'source': '/data/:hash/:file(.*)', 'headers': [{'key': 'Cache-Control', 'value': 'public, max-age=31536000, immutable'}]},
+    {'source': '/releases/engine/:ver/:file(.*)', 'headers': [{'key': 'Cache-Control', 'value': 'public, max-age=31536000, immutable'}]},
+    {'source': '/releases/site/:ver/:file(.*)', 'headers': [{'key': 'Cache-Control', 'value': 'public, max-age=31536000, immutable'}]},
+    {'source': '/data/release.json', 'headers': [{'key': 'Cache-Control', 'value': 'no-store'}]},
+]
+extra_redirects = [
+    {'source': '/units/', 'destination': '/units', 'statusCode': 301},
+    {'source': '/units/:slug/', 'destination': '/units/:slug', 'statusCode': 301},
+    {'source': '/civ/', 'destination': '/civilizations', 'statusCode': 301},
+]
+existing_sources = {r.get('source') for r in config.get('redirects', [])}
+for r in extra_redirects:
+    if r['source'] not in existing_sources:
+        config.setdefault('redirects', []).append(r)
 (ROOT/'vercel.json').write_bytes(json_bytes(config))
 
 source_files = backend_sources | set(public_sources.values())

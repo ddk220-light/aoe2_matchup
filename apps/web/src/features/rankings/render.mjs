@@ -51,9 +51,19 @@ const UNIT_LINES = {
 const NUMERIC_HEAD = new Set(["ranking_score", "ranking_rank", "ranking_median_delta", "total_cost",
     "dps", "final_hp", "final_attack", "final_range", "final_speed"]);
 
+function formatBonusText(raw) {
+    const cleaned = String(raw ?? "")
+        .replace(/\bInfantry Cavalry\b/g, "Infantry & Cavalry")
+        .replace(/\bdmg\b/g, "damage")
+        .replace(/\batk\b/g, "attack");
+    return cleaned ? cleaned[0].toUpperCase() + cleaned.slice(1) : "";
+}
+
 function compactProgressiveBonuses(bonuses) {
-    const parsed = (Array.isArray(bonuses) ? bonuses : []).map((value, index) => {
-        const text = String(value);
+    const parsed = (Array.isArray(bonuses) ? bonuses : [])
+        .map((value) => formatBonusText(value))
+        .filter((text) => text && !text.includes("attr_"))
+        .map((text, index) => {
         const match = text.match(/^(.*?)([+\-\u2212]\s*\d+(?:\.\d+)?)%(.*)$/);
         if (!match) return { text, index, progressionKey: null };
 
@@ -403,7 +413,7 @@ export function buildTable({currentData, currentLine, currentAge="Imperial", sor
                 : "\u25BC"
             : "";
         const infoHtml = col.mobileColumn === "score"
-            ? `<button type="button" class="score-method-info" data-info-pin aria-label="How this score is calculated" aria-expanded="false" title="How this score is calculated" onclick="onScoreMethodInfoClick(event)">i</button>`
+            ? `<button type="button" class="score-method-info" data-info-pin aria-label="How this score is calculated" aria-expanded="false" title="How this score is calculated" onmouseenter="onScoreMethodInfoEnter(event)" onmouseleave="onScoreMethodInfoLeave()" onfocus="onScoreMethodInfoEnter(event)" onblur="onScoreMethodInfoLeave()" onclick="onScoreMethodInfoClick(event)">i</button>`
             : col.info
                 ? ""
                 : "";
@@ -474,7 +484,7 @@ export function buildTable({currentData, currentLine, currentAge="Imperial", sor
             return `<td class="${expandableClass}${mobileColumnClass}">${LINE_LABELS[v] || v}</td>`;
         }
         if (k === "special_abilities") {
-            const effects = v || "";
+            const effects = formatBonusText(v || "");
             const missing = row.missing_techs || [];
             const bonuses = compactProgressiveBonuses(row.civ_bonus_techs || []);
             const lines = [];
@@ -541,7 +551,13 @@ export function buildTable({currentData, currentLine, currentAge="Imperial", sor
         }
         const numClass = ` num num-${k}`;
         if (isScore) {
-            return `<td class="${cls}${hcClass}${numClass} ${expandableClass}${mobileColumnClass}" onmouseenter="onScoreCellEnter(event,${rowIdx},'${k}')" onmouseleave="onScoreCellLeave()" onclick="onScoreCellClick(event,${rowIdx},'${k}')">${formatted}</td>`;
+            const showBar = k === "ranking_score" || k === "anti_building_score" || k === "naval_effectiveness";
+            const pct = Math.max(4, Math.min(100, Math.round(Number(v) || 0)));
+            const tone = v >= 60 ? "is-strong" : v >= 45 ? "is-mid" : "is-poor";
+            const cellBody = showBar
+                ? `<span class="score-val">${formatted}</span><span class="score-microbar" aria-hidden="true"><span class="score-microfill ${tone}" style="width:${pct}%"></span></span>`
+                : formatted;
+            return `<td class="${cls}${hcClass}${numClass} ${expandableClass}${mobileColumnClass}" onmouseenter="onScoreCellEnter(event,${rowIdx},'${k}')" onmouseleave="onScoreCellLeave()" onclick="onScoreCellClick(event,${rowIdx},'${k}')">${cellBody}</td>`;
         }
         if (isStat) {
             return `<td class="${cls}${hcClass}${numClass} ${expandableClass}${mobileColumnClass}" onmouseenter="onStatCellEnter(event,${rowIdx},'${k}')" onmouseleave="onStatCellLeave()" onclick="onStatCellClick(event,${rowIdx},'${k}')">${formatted}</td>`;

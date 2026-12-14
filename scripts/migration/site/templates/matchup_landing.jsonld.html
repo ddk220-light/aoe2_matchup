@@ -9,7 +9,7 @@
     "name": "Who wins, {{ a_name }} ({{ civ_a }}) or {{ b_name }} ({{ civ_b }})?",
     "acceptedAnswer": {
       "@type": "Answer",
-      "text": "Run the live battle simulator at {{ canonical_url }} to see the tick-by-tick result. The page shows full upgraded stats, costs, and armor classes for both units."
+      "text": "{% if verdict and verdict.winner == 'a' %}In equal-resource Imperial Age battle simulations ({{ verdict.count_a }} {{ a_name }} vs {{ verdict.count_b }} {{ b_name }}), {{ civ_a }} {{ a_name }} {{ 'narrowly beats' if verdict.outcome == 'close_uncertain' else 'beats' }} {{ civ_b }} {{ b_name }}. Test variations live at {{ canonical_url }}.{% elif verdict and verdict.winner == 'b' %}In equal-resource Imperial Age battle simulations ({{ verdict.count_a }} {{ a_name }} vs {{ verdict.count_b }} {{ b_name }}), {{ civ_b }} {{ b_name }} {{ 'narrowly beats' if verdict.outcome == 'close_uncertain' else 'beats' }} {{ civ_a }} {{ a_name }}. Test variations live at {{ canonical_url }}.{% elif verdict %}In equal-resource Imperial Age battle simulations ({{ verdict.count_a }} {{ a_name }} vs {{ verdict.count_b }} {{ b_name }}), this matchup is an even toss-up. Test variations live at {{ canonical_url }}.{% else %}Run the live battle simulator at {{ canonical_url }} to see the tick-by-tick result. The page shows full upgraded stats, costs, and armor classes for both units.{% endif %}"
     }
   },{
     "@type": "Question",

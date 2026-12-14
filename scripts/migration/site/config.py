@@ -11,6 +11,8 @@ from .sources import indexing_enabled
 
 BUILD_HOST = 'aoe2matchup.com'
 YOUTUBE_CHANNEL_URL = 'https://www.youtube.com/@AoE2Matchup'
+INSTAGRAM_URL = 'https://www.instagram.com/aoe2matchup/'
+TIKTOK_URL = 'https://www.tiktok.com/@aoe2matchup'
 
 
 def site_url():
@@ -36,10 +38,11 @@ def verification_tokens():
 
 
 def social_links():
-    """Public profiles (JSON-LD ``sameAs``); YouTube has a stable default, the rest are optional."""
+    """Public profiles (JSON-LD ``sameAs``); YouTube, Instagram, and TikTok have stable defaults."""
     return {
         'discord': os.environ.get('SOCIAL_DISCORD_URL') or None,
-        'youtube': os.environ.get('SOCIAL_YOUTUBE_URL') or YOUTUBE_CHANNEL_URL,
-        'instagram': os.environ.get('SOCIAL_INSTAGRAM_URL') or None,
+        'youtube': (os.environ['SOCIAL_YOUTUBE_URL'] or None) if 'SOCIAL_YOUTUBE_URL' in os.environ else YOUTUBE_CHANNEL_URL,
+        'instagram': (os.environ['SOCIAL_INSTAGRAM_URL'] or None) if 'SOCIAL_INSTAGRAM_URL' in os.environ else INSTAGRAM_URL,
+        'tiktok': (os.environ['SOCIAL_TIKTOK_URL'] or None) if 'SOCIAL_TIKTOK_URL' in os.environ else TIKTOK_URL,
     }
 

@@ -2,21 +2,75 @@
 import BaseLayout from '../../layouts/BaseLayout.astro';
 import projection from '../../generated/ranking-pages.json';
 import {buildLineSelector, buildTable, UNIT_LINES} from '../../features/rankings/render.mjs';
+import {roster} from '../../features/civilizations/data';
 import '../../features/rankings/rankings.css';
-const html = buildTable({currentData:projection.default,currentLine:'infantry',
-  enabledLines:new Set(UNIT_LINES.infantry.subLines),media:projection.media}).html;
+const table = buildTable({currentData:projection.default,currentLine:'infantry',
+  enabledLines:new Set(UNIT_LINES.infantry.subLines),media:projection.media});
+const html = table.html;
+const initialTop = table.rows[0]?.ranking_score != null ? Number(table.rows[0].ranking_score).toFixed(1) : '—';
 const json = (value:unknown) => JSON.stringify(value).replace(/</g,'\\u003c');
 const config = {files:projection.files,media:projection.media,methods:projection.methods};
+const civEntries = [...roster]
+  .sort((a, b) => a.name.localeCompare(b.name))
+  .map((c) => [c.name, c.emblem?.url || `https://backend.cdn.aoe2companion.com/public/aoe2/de/civilizations/${c.name.toLowerCase()}.png`]);
 ---
 <BaseLayout page={projection.frame}>
-  <div class="page-header is-data">
-    <h1>Unit Rankings</h1>
-    <p class="subtitle">Every unit of every civilization, fully upgraded and scored by how it fights equal-cost armies. 50 is an even fight; higher wins more.</p>
-  </div>
-  <main class="container rankings-container">
-    <div id="lineSelector" set:html={buildLineSelector('infantry','Imperial',projection.media)} />
-    <div class="table-container" id="tableContainer" set:html={html} />
+  <section class="portal-banner-wrap" style="--portal-banner-img: url('/static/img/banner-rankings.webp')">
+    <div class="portal-banner">
+      <div class="portal-banner-top">
+        <div class="portal-entity-left">
+          <div>
+            <h1>Unit Rankings</h1>
+            <p class="portal-entity-sub">Every unit of every civilization, fully upgraded and scored by equal-cost Imperial Age armies (50 = median).</p>
+          </div>
+        </div>
+        <div class="portal-kpis">
+          <div class="portal-kpi"><span class="portal-kpi-val" id="ptUnitsCount">{table.rows.length}</span><span class="portal-kpi-lbl">Variants Shown</span></div>
+          <div class="portal-kpi"><span class="portal-kpi-val is-green" id="ptUnitsTop">{initialTop}</span><span class="portal-kpi-lbl">Top Score</span></div>
+          <div class="portal-kpi"><span class="portal-kpi-val">1:0.9:1.1</span><span class="portal-kpi-lbl">F:W:G Weight</span></div>
+          <div class="portal-kpi"><span class="portal-kpi-val">185872</span><span class="portal-kpi-lbl">Game Patch</span></div>
+        </div>
+      </div>
+      <div class="portal-banner-tabs" id="lineSelector" set:html={buildLineSelector('infantry','Imperial',projection.media)} />
+    </div>
+  </section>
+
+  <main class="portal-grid is-rankings rankings-container">
+    <div class="portal-main">
+      <div class="portal-sec-head">
+        <h2>Leaderboard</h2>
+        <a href="/">Simulate Any Matchup &rarr;</a>
+      </div>
+      <div class="table-container" id="tableContainer" set:html={html} />
+    </div>
+    <aside class="portal-side">
+      <div class="portal-sec-head">
+        <h2>Quick Civ Filter</h2>
+        <button type="button" id="ptClearCiv">Clear</button>
+      </div>
+      <div class="portal-box">
+        <div class="portal-jump-grid" id="ptCivJumpGrid">
+          {civEntries.map(([civ, src]) => (
+            <button type="button" class="portal-jump-tile" data-civ={civ} title={civ}>
+              <img src={src} alt={civ} width="24" height="24" loading="lazy" decoding="async" />
+              <span>{civ}</span>
+            </button>
+          ))}
+        </div>
+      </div>
+
+      <div class="portal-sec-head">
+        <h2>Scoring Method</h2>
+        <a href="/about">+ Full Method</a>
+      </div>
+      <div class="portal-box">
+        <div class="portal-method-note">
+          Each unit fights 6 representative V3 opponents under a 27-unit cap with weighted Food (1.0), Wood (0.9), and Gold (1.1) costs. Scores center at 50; green microbars show win margin over equal-resource armies.
+        </div>
+      </div>
+    </aside>
   </main>
+
   <Fragment set:html={projection.overview} />
   <script is:inline type="application/json" id="ranking-config" set:html={json(config)} />
   <script is:inline type="application/json" id="ranking-bootstrap" set:html={json(projection.default)} />

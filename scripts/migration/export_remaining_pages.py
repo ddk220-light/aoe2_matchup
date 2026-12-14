@@ -3,7 +3,9 @@ import json
 import re
 
 from scripts.migration.site import pages as site_pages
-from scripts.migration.site.data import load_unit_for_landing, unique_units_list
+from scripts.migration.site.data import (
+    all_landing_verdicts, load_unit_for_landing, matchup_seed_pairs, popular_matchup_links, unique_units_list
+)
 from scripts.migration.site.patches import connect as patches_connect, ref_unit_name
 from scripts.migration.site.sitemap import sitemap_xml
 from scripts.migration.site.sources import REF_DB_PATH, connect_readonly, valid_civilizations
@@ -37,6 +39,11 @@ def export_pages(root):
     result['valid_civs'] = sorted(valid_civilizations())
     result['related_units'] = unique_units_list()
     result['unit_names'] = {civ + '/' + slug: ref_unit_name(civ, slug) for civ, slug in keys}
+    verdict_pairs = list(matchup_seed_pairs())
+    for _label, url in popular_matchup_links():
+        _, _, ca, ua, cb, ub = url.split('/')
+        verdict_pairs.append((ca, ua, cb, ub))
+    result['landing_verdicts'] = all_landing_verdicts(verdict_pairs)
     # Apply the already-existing post-render wrapper at build time, so notes work without JS.
     def wrap(value):
         if isinstance(value, str) and '<table class="mtable">' in value:

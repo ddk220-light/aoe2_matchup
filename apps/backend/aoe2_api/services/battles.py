@@ -3,7 +3,7 @@ import secrets
 import math
 from aoe2x.dbgen.v3_mechanics import MECHANICS_SCHEMA_VERSION
 from aoe2x.js_simulation.scenario_config import build_scenario_payload
-from .mechanics import _find_ref_unit, _load_v3_mechanics, _load_v3_auxiliary_mechanics
+from .mechanics import _find_ref_unit, _load_v3_mechanics
 
 _V3_FAMILY_CAPACITIES = {
     # The public Golden Arena supplies 27 authored placement cells on both
@@ -202,35 +202,14 @@ def build_battle_config(document, *, connect, valid_civs):
         counts = _v3_counts(document.get("army", {}), teams, capacities)
         for team, count in zip(teams, counts):
             team["count"] = count
-        engagement = document.get("engagement_mode", "ranged_buffer")
-        if engagement not in ("direct", "ranged_buffer"):
-            raise ValueError("engagement_mode must be direct or ranged_buffer")
-        # The public option is intentionally safe to leave on. It only changes
-        # mixed ranged/melee fights; same-family fights continue as direct
-        # engagements instead of rejecting an otherwise valid battle.
-        if engagement == "ranged_buffer" and visual_family not in (
-            "ranged_vs_melee", "melee_vs_ranged"
-        ):
-            engagement = "direct"
-        ranged_index = 0 if classes[0] in ("mobile_ranged", "siege_ranged") else 1
-        player4_count = math.floor(max(5, min(10,
-            5 + (counts[ranged_index] * _weighted_cost(teams[ranged_index]) - 1000) / 1800)) + 0.5)
+        engagement = document.get("engagement_mode", "direct")
+        if engagement != "direct":
+            raise ValueError("engagement_mode must be direct")
         scenario = build_scenario_payload(
             visual_family,
             engine_family=engine_family,
-            include_buffer=engagement == "ranged_buffer",
-            player4_count=player4_count,
+            include_buffer=False,
         )
-        if engagement == "ranged_buffer":
-            buffer_combat = _load_v3_auxiliary_mechanics(cursor, "scout_cavalry")
-            buffer = scenario["auxiliaryArmiesByOwner"]["4"]
-            buffer.update(
-                {
-                    "unit_name": "Scout Cavalry",
-                    "mechanics_hash": buffer_combat["mechanics_hash"],
-                    "mechanics": buffer_combat["mechanics"],
-                }
-            )
         seed = document.get("seed")
         if seed is None:
             seed = secrets.randbits(32)

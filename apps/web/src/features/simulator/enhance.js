@@ -19,6 +19,7 @@ import { createPlaybackController } from './playback.js';
 import { createStatisticsView } from './statistics.js';
 import { LatestRequest, requestJson } from './api.mjs';
 import { createTeamState, readBattleOptions } from './selection.js';
+import { trackEvent } from '../../lib/operations.mjs';
 
 const RELIC_MAX = 0;
 const KILL_BONUS_MAX = 0;
@@ -63,17 +64,61 @@ const unitSheets = { 1: null, 2: null };
 // never land inside an attribute that becomes executable JavaScript.
 // Play is enabled only once both teams have a civ + unit; otherwise the hint
 // tells first-time visitors exactly what's missing.
+function setDrawerOpen(open) {
+    if (open) {
+        delete document.documentElement.dataset.simulatorPrefilled;
+    }
+    const drawer = document.getElementById("portalDraftDrawer");
+    if (drawer) {
+        drawer.hidden = !open;
+        drawer.dataset.drawerOpen = open ? "true" : "false";
+    }
+    const expanded = String(!!open);
+    document.querySelectorAll("[data-pt-toggle-draft]").forEach((btn) => {
+        btn.setAttribute("aria-expanded", expanded);
+        if (btn.closest(".portal-sec-head")) {
+            btn.textContent = open ? "Hide Picker" : "Change Units";
+        }
+    });
+    pageSim?.render();
+}
+
+function updateDraftStripFallback(teamNum) {
+    const st = teamState[teamNum];
+    const letter = teamNum === 1 ? "A" : "B";
+    const nameEl = document.getElementById(`ptDraftName${letter}`);
+    const imgEl = document.getElementById(`ptDraftImg${letter}`);
+    if (nameEl) {
+        nameEl.textContent = st.unitName && st.civ ? `${st.civ} ${st.unitName}`
+            : st.civ ? `${st.civ} · Pick unit` : `Pick Team ${letter}`;
+    }
+    if (imgEl && !st.unitSlug) {
+        imgEl.setAttribute("src", "");
+        imgEl.hidden = true;
+    }
+    const bannerImgEl = document.getElementById(`ptIcon${letter}`);
+    if (bannerImgEl && !st.unitSlug) {
+        bannerImgEl.setAttribute("src", "");
+        bannerImgEl.hidden = true;
+    }
+}
+
 function updateStartReady() {
     const ready = !!(
         teamState[1].civ && teamState[1].unitSlug &&
         teamState[2].civ && teamState[2].unitSlug
     );
     const btn = document.getElementById("playPauseBtn");
+    const runBtn = document.getElementById("ptRunBtn");
     const restartBtn = document.getElementById("restartBtn");
     const hint = document.getElementById("startHint");
     if (btn) btn.disabled = battleLoading || !ready;
+    if (runBtn) runBtn.disabled = battleLoading || !ready;
     if (restartBtn) restartBtn.disabled = battleLoading || !ready || !pageSim?.config;
     if (hint) hint.hidden = ready || !!pageSim?.config;
+    document.getElementById("simPage")?.classList.toggle("is-sim-focused", ready);
+    updateDraftStripFallback(1);
+    updateDraftStripFallback(2);
     return ready;
 }
 
@@ -333,6 +378,9 @@ function clearCiv(teamNum) {
     renderSelection(teamNum);
     refreshArenaPreview();
     scheduleMatchupPreview();
+    if (teamState[1].civ && teamState[1].unitSlug && teamState[2].civ && teamState[2].unitSlug) {
+        setDrawerOpen(false);
+    }
 }
 
 function setTeamAge(teamNum, age) {
@@ -348,6 +396,7 @@ function selectUnit(teamNum, slug, name) {
     leaveBattleForRosterEdit();
     teamState[teamNum].unitSlug = slug;
     teamState[teamNum].unitName = name;
+    trackEvent('unit_selected', { team: teamNum, civ: teamState[teamNum].civ || '', unit: slug });
     // Preload canvas image: the idle sprite in the team's player colour (Team A
     // blue, Team B red) when the unit has a square sprite, else the portrait.
     // unitIsSprite drives no-circle render.
@@ -380,6 +429,9 @@ function selectUnit(teamNum, slug, name) {
     renderSelection(teamNum);
     refreshArenaPreview();
     scheduleMatchupPreview();
+    if (teamState[1].civ && teamState[1].unitSlug && teamState[2].civ && teamState[2].unitSlug) {
+        setDrawerOpen(false);
+    }
 }
 
 function clearUnit(teamNum) {
@@ -525,6 +577,11 @@ function setSimPhase(battle) {
     const showMatchupCards = battle || !!currentBattle;
     hide("team1Live", !showMatchupCards);
     hide("team2Live", !showMatchupCards);
+    const readyBoth = !!(teamState[1].civ && teamState[1].unitSlug && teamState[2].civ && teamState[2].unitSlug);
+    hide("swapTeamsBtn", !readyBoth);
+    hide("copyMatchupBtn", !readyBoth);
+    const runBtn = document.getElementById("ptRunBtn");
+    if (runBtn) runBtn.disabled = battleLoading || !readyBoth;
     const hint = document.getElementById("startHint");
     if (battle) {
         if (hint) hint.style.display = "none";
@@ -582,7 +639,7 @@ let currentBattle = null;
 let battleLoading = false;
 let matchupPreviewSequence = 0;
 let matchupPreviewTimer = null;
-const PLAYBACK_SPEEDS = [1, 2, 5, 10];
+const PLAYBACK_SPEEDS = [1.7, 3, 6, 1];
 let playbackSpeedIndex = 0;
 
 function setPlaybackSpeed(index) {
@@ -613,7 +670,7 @@ function preserveForReload() {
         url.searchParams.set('resources'+side,document.getElementById('team'+side+'Resources').value);
     }
     url.searchParams.set('mode',document.querySelector('input[name="armyMode"]:checked')?.value || 'cost');
-    history.replaceState({...history.state,aoe2SimulatorRefresh:{rangedBuffer:document.getElementById('rangedBuffer').checked}},'',url.pathname+url.search+url.hash);
+    history.replaceState(history.state,'',url.pathname+url.search+url.hash);
 }
 
 function cancelMatchupPreview() {
@@ -662,16 +719,7 @@ const {updateStats, renderMatchupCards} = createStatisticsView({
 const PageSim = createPlaybackController({updateStats, syncPlayerControls, updateBattleWinner});
 
 function initResponsiveMatchupCards() {
-    const mobile = window.matchMedia("(max-width: 768px)");
-    const relocate = () => {
-        for (const team of [1, 2]) {
-            const target = document.getElementById(mobile.matches
-                ? "mobileMatchupStats" : `team${team}Rail`);
-            target.append(document.getElementById(`team${team}Live`));
-        }
-    };
-    mobile.addEventListener("change", relocate);
-    relocate();
+    // Telemetry now renders natively in #ptTelemetryBox for both desktop and mobile.
 }
 
 async function initialize() {
@@ -712,6 +760,29 @@ async function initialize() {
         }
         await startBattle();
     });
+    document.getElementById("ptRunBtn")?.addEventListener("click", () => {
+        document.getElementById("playPauseBtn")?.click();
+    });
+    document.querySelectorAll("[data-pt-toggle-draft]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+            const drawer = document.getElementById("portalDraftDrawer");
+            if (!drawer) return;
+            const willOpen = drawer.hidden;
+            setDrawerOpen(willOpen);
+            if (willOpen && drawer.getBoundingClientRect().top < 72) {
+                drawer.scrollIntoView({ behavior: "smooth", block: "nearest" });
+            }
+        });
+    });
+    const settingsBtn = document.getElementById("simSettingsBtn");
+    const settingsPanel = document.getElementById("simSettingsPanel");
+    if (settingsBtn && settingsPanel) {
+        settingsBtn.addEventListener("click", () => {
+            const willOpen = settingsPanel.hidden;
+            settingsPanel.hidden = !willOpen;
+            settingsBtn.setAttribute("aria-expanded", String(willOpen));
+        });
+    }
     document.getElementById("restartBtn").addEventListener("click", async () => {
         if (battleLoading || !pageSim.config) return;
         if (pageSim.running && !pageSim.paused) pageSim.pause();
@@ -721,6 +792,51 @@ async function initialize() {
         setPlaybackSpeed(playbackSpeedIndex + 1);
     });
     setPlaybackSpeed(0);
+
+    document.getElementById("swapTeamsBtn")?.addEventListener("click", async () => {
+        const s1 = { ...teamState[1] }, s2 = { ...teamState[2] };
+        if (!s1.civ || !s1.unitSlug || !s2.civ || !s2.unitSlug) return;
+        leaveBattleForRosterEdit();
+        teamState[1].civ = s2.civ; teamState[1].unitSlug = s2.unitSlug; teamState[1].unitName = s2.unitName; teamState[1].civData = s2.civData;
+        teamState[2].civ = s1.civ; teamState[2].unitSlug = s1.unitSlug; teamState[2].unitName = s1.unitName; teamState[2].civData = s1.civData;
+        [1, 2].forEach((n) => {
+            const st = teamState[n];
+            const url = spriteFor(st.unitName, n);
+            if (url) {
+                const img = new Image();
+                img.addEventListener("load", refreshArenaPreview, { once: true });
+                img.src = url;
+                unitImages[n] = img;
+            } else unitImages[n] = null;
+            unitIsSprite[n] = hasSprite(st.unitName);
+            const sheet = typeof sheetFor === "function" ? sheetFor(st.unitName) : null;
+            unitSheets[n] = sheet?.url ? { img: n === 1 ? blueSheetImage(sheet.url) : Object.assign(new Image(), { src: sheet.url }), meta: sheet } : null;
+            renderSelection(n);
+        });
+        refreshArenaPreview();
+        scheduleMatchupPreview(10);
+    });
+
+    document.getElementById("copyMatchupBtn")?.addEventListener("click", async () => {
+        const btn = document.getElementById("copyMatchupBtn");
+        preserveForReload();
+        const shareUrl = new URL(location.href);
+        shareUrl.searchParams.set("autorun", "1");
+        try {
+            await navigator.clipboard.writeText(shareUrl.toString());
+            trackEvent("share_link_copied", {
+                civ1: teamState[1].civ || "", unit1: teamState[1].unitSlug || "",
+                civ2: teamState[2].civ || "", unit2: teamState[2].unitSlug || "",
+            });
+            if (btn) {
+                const orig = btn.textContent;
+                btn.textContent = "Copied!";
+                setTimeout(() => { btn.textContent = orig; }, 1400);
+            }
+        } catch {
+            history.replaceState(history.state, "", shareUrl.pathname + shareUrl.search);
+        }
+    });
 
     // Damage-breakdown toggle (battle phase only).
     const dmgToggle = document.getElementById("dmgToggle");
@@ -800,23 +916,16 @@ async function initialize() {
             scheduleMatchupPreview();
         });
     });
-    document.getElementById("rangedBuffer")?.addEventListener("change", () => {
-        invalidateBattleOptions();
-        refreshArenaPreview();
-        scheduleMatchupPreview();
-    });
     updateOptionsCurrent();
 
     pageSim.render();
-    const refreshState = history.state?.aoe2SimulatorRefresh;
-    if(typeof refreshState?.rangedBuffer === 'boolean') document.getElementById('rangedBuffer').checked = refreshState.rangedBuffer;
     await arenaReady;
 
     // Handle URL params for deep-linking from ranking hover cards
     const params = new URLSearchParams(window.location.search);
     const dl = (typeof readSimParams === "function") ? readSimParams(window.location.search) : null;
-    if (catalog.files[dl.civ1] && dl.unit1 && !teamState[1].civ) {
-        const civ1 = params.get("civ1");
+    if (dl && catalog.files[dl.civ1] && dl.unit1 && !teamState[1].civ) {
+        const civ1 = dl.civ1;
         const unit1 = dl.unit1;
         if (dl && dl.age1) setTeamAge(1, dl.age1);
         const selected = await selectCiv(1, civ1);
@@ -833,8 +942,8 @@ async function initialize() {
         if (dl && dl.relics1 != null) setRelics(1, dl.relics1);
         if (dl && dl.kills1 != null) setStartKills(1, dl.kills1);
     }
-    if (catalog.files[dl.civ2] && dl.unit2 && !teamState[2].civ) {
-        const civ2 = params.get("civ2");
+    if (dl && catalog.files[dl.civ2] && dl.unit2 && !teamState[2].civ) {
+        const civ2 = dl.civ2;
         const unit2 = dl.unit2;
         if (dl && dl.age2) setTeamAge(2, dl.age2);
         const selected = await selectCiv(2, civ2);
@@ -884,7 +993,12 @@ async function initialize() {
         updateOptionsCurrent();
         refreshArenaPreview();
     }
-    if(!teamState[1].unitSlug || !teamState[2].unitSlug) delete document.documentElement.dataset.simulatorPrefilled;
+    delete document.documentElement.dataset.simulatorPrefilled;
+    if(!teamState[1].unitSlug || !teamState[2].unitSlug) {
+        setDrawerOpen(true);
+    } else {
+        setDrawerOpen(false);
+    }
     if (dl && dl.autorun && teamState[1].unitSlug && teamState[2].unitSlug) {
         await startBattle();
     }
@@ -915,10 +1029,13 @@ async function startBattle() {
 
     try {
         cancelMatchupPreview();
+        setDrawerOpen(false);
         battleLoading = true;
         pageSim.state = "loading";
         syncPlayerControls();
-        document.getElementById("simOptions")?.removeAttribute("open");
+        const settingsPanelEl = document.getElementById("simSettingsPanel");
+        if (settingsPanelEl) settingsPanelEl.hidden = true;
+        document.getElementById("simSettingsBtn")?.setAttribute("aria-expanded", "false");
 
         const seed = (Math.random() * 2 ** 32) >>> 0;
         const config = await fetchBattleConfig(buildBattlePayload(seed), ticket.signal);
@@ -928,18 +1045,6 @@ async function startBattle() {
             2: { img: unitImages[1], sheet: unitSheets[1] },
             3: { img: unitImages[2], sheet: unitSheets[2] },
         };
-        if (config.scenario.hasRangedBuffer) {
-            const img = new Image();
-            img.src = spriteFor("Scout Cavalry", 4);
-            const sheetMeta = typeof sheetFor === "function" ? sheetFor("Scout Cavalry") : null;
-            let sheet = null;
-            if (sheetMeta?.url) {
-                const sheetImage = new Image();
-                sheetImage.src = sheetMeta.url;
-                sheet = { img: sheetImage, meta: sheetMeta };
-            }
-            assets[4] = { img, sheet };
-        }
 
         pageSim.reset();
         pageSim.setup({
@@ -952,6 +1057,11 @@ async function startBattle() {
 
         battleLoading = false;
         setSimPhase(true);
+        trackEvent('battle_started', {
+            civ1: s1.civ, unit1: s1.unitSlug,
+            civ2: s2.civ, unit2: s2.unitSlug,
+            mode: document.querySelector('input[name="armyMode"]:checked')?.value || 'cost',
+        });
         pageSim.start();
 
         const arenaEl = document.getElementById("arena");

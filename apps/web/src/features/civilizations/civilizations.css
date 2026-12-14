@@ -34,7 +34,8 @@
 .civ-page .tier-good {color:var(--strong); background:var(--strong-tint)}
 .civ-page .tier-bad {color:var(--weak); background:var(--weak-tint)}
 .civ-page .tier-worst {color:var(--poor); background:var(--poor-tint)}
-.civ-page .tier-signature {color:var(--signature); background:var(--gold-tint)}
+.civ-page .tier-signature {color:var(--signature); background:var(--weak-tint); border-color:var(--signature)}
+.civ-page .tier-generic {color:var(--text-muted); background:transparent; border-color:var(--border-light)}
 .civ-page .tier-situational {color:var(--situational); background:var(--situational-tint)}
 .civ-page .unit-card:hover {border-color:var(--tier-color,var(--gold))}
 .civ-page .unit-tooltip {display:none; position:absolute; z-index:1100; top:100%; left:0; width:min(360px,calc(100vw - 24px)); background:var(--surface-elevated); color:var(--text); border:1px solid var(--border-light); border-radius:12px; padding:20px; box-shadow:0 10px 40px #0003; cursor:default; max-height:calc(100dvh - var(--nav-h) - 24px); overflow:auto; overscroll-behavior:contain; text-align:left}
@@ -105,41 +106,132 @@
 }
 
 /* ---------- Presentation ---------- */
-.civ-page { max-width: none; width: var(--container-max); padding: 0 0 48px; }
-.civ-page .civilizations-heading { text-align: left; padding: 30px 0 14px; }
-.civ-page h1 { font-family: var(--font-heading); font-weight: 600; font-size: 2.35rem; line-height: 1.1; color: var(--text); }
-.civ-page .civilizations-heading p { font-size: var(--fs-md); margin: 6px 0 0; max-width: 68ch; }
-.civ-page .civilizations-heading + .civilization-picker { margin-top: 6px; }
-.civ-page .civilization-breadcrumb { margin: 22px 0 10px; font-size: var(--fs-sm); gap: 8px; }
-.civ-page .civilization-breadcrumb a { color: var(--text-muted); text-decoration: underline; text-underline-offset: 3px; text-decoration-color: var(--border-light); }
-.civ-page .civilization-hero { grid-template-columns: 96px minmax(0, 1fr); gap: 22px; padding: 0 0 26px; margin-bottom: 22px; background: none; border: 0; border-bottom: 1px solid var(--border-light); border-radius: 0; }
+.civ-page { max-width: none; width: var(--container-site); padding: 20px 0 48px; }
+.civ-page .civilizations-heading {
+  text-align: left;
+  padding: 26px 28px;
+  margin: 0 0 22px;
+  background-color: #0F1119;
+  background-image:
+    linear-gradient(90deg, rgba(15, 17, 25, 0.96) 0%, rgba(15, 17, 25, 0.86) 46%, rgba(15, 17, 25, 0.45) 100%),
+    url('/static/img/banner-chronicle.webp');
+  background-size: cover;
+  background-position: center right;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+}
+.civ-page h1 { font-family: var(--font-heading); font-weight: 700; font-size: 2.2rem; line-height: 1.12; color: var(--gold-light); }
+.civ-page .civilizations-heading p { font-size: var(--fs-md); margin: 6px 0 0; max-width: 66ch; color: var(--text-muted); }
+.civ-page .civilizations-heading + .civilization-picker { margin-top: 8px; border-top: 0; padding-top: 0; }
+.civ-page .civilization-breadcrumb { margin: 0 0 12px; font-size: var(--fs-sm); gap: 8px; }
+.civ-page .civilization-breadcrumb a { color: var(--link-data); text-decoration: underline; text-underline-offset: 3px; }
+.civ-page .civilization-hero {
+  grid-template-columns: 96px minmax(0, 1fr);
+  gap: 22px;
+  padding: 24px 28px;
+  margin-bottom: 24px;
+  background-color: #0F1119;
+  background-image:
+    linear-gradient(90deg, rgba(15, 17, 25, 0.96) 0%, rgba(15, 17, 25, 0.88) 54%, rgba(15, 17, 25, 0.48) 100%),
+    url('/static/img/banner-chronicle.webp');
+  background-size: cover;
+  background-position: center right;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+}
 .civ-page .civilization-emblem { width: 96px; height: 96px; margin-top: 2px; }
-.civ-page .civilization-hero h1 { font-size: 3rem; margin-bottom: 8px; }
-.civ-page .civilization-strategy { font-size: 1.125rem; line-height: 1.6; max-width: 72ch; color: var(--text); }
+.civ-page .civilization-hero h1 { font-size: 2.75rem; margin-bottom: 8px; }
+.civ-page .civilization-strategy { font-size: 1.08rem; line-height: 1.6; max-width: 72ch; color: var(--text); }
 .civ-page .civilization-external-links { gap: 6px 22px; margin-top: 14px; }
-.civ-page .civilization-external-links a { border: 0; padding: 0; border-radius: 0; font-size: var(--fs-base); font-weight: 500; color: var(--gold); text-decoration: underline; text-underline-offset: 3px; text-decoration-color: color-mix(in srgb, var(--gold) 40%, transparent); }
-.civ-page .civilization-external-links a:hover { background: none; text-decoration-color: currentColor; }
+.civ-page .civilization-external-links a { border: 0; padding: 0; border-radius: 0; font-size: var(--fs-base); font-weight: 500; color: var(--link-data); text-decoration: underline; text-underline-offset: 3px; }
+.civ-page .civilization-external-links a:hover { background: none; color: var(--gold-light); }
 .civ-page .units-heading { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 16px; margin: 0 0 12px; }
-.civ-page .units-heading h2 { font-family: var(--font-heading); font-weight: 600; font-size: 1.5rem; margin: 0; }
+.civ-page .units-heading h2 { font-family: var(--font-heading); font-weight: 700; font-size: 1.5rem; margin: 0; color: var(--gold-light); }
 .civ-page .tier-legend { display: flex; flex-wrap: wrap; gap: 6px; list-style: none; margin: 0; padding: 0; }
 .civ-page .tier-legend li { cursor: help; }
 .civ-page .units-hint { flex: 1 1 100%; margin: 0; font-size: var(--fs-sm); color: var(--text-muted); }
-.civ-page .building-groups { gap: 20px 14px; }
-.civ-page .building-group { background: none; border: 0; border-radius: 0; padding: 0; }
-.civ-page .building-group h2 { text-align: left; font-size: var(--fs-sm); font-weight: 600; color: var(--text-muted); margin: 0 0 6px; padding-bottom: 5px; border-bottom: 1px solid var(--border-light); }
-.civ-page .unit-card { border: 1px solid var(--border); border-left: 4px solid var(--tier-color, var(--border-light)); border-radius: 4px; background: var(--surface-elevated); }
-.civ-page .unit-name { font-size: var(--fs-sm); }
-.civ-page .unit-tier { border: 0; border-radius: 3px; padding: 1px 6px; font-size: var(--fs-xs); }
-.civ-page .unit-tier.tier-generic { background: var(--bg-hover); }
-.civ-page .civilization-picker { margin-top: 44px; padding-top: 22px; border-top: 1px solid var(--border-light); }
+.civ-page .building-groups {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 18px;
+  align-items: start;
+}
+.civ-page .building-group { background: none; border: 0; border-radius: 0; padding: 0; min-width: 0; }
+.civ-page .building-group h2 {
+  text-align: left;
+  font-family: var(--font-heading);
+  font-size: 0.98rem;
+  font-weight: 700;
+  color: var(--gold-light);
+  margin: 0 0 6px;
+  padding-bottom: 6px;
+  border-bottom: 1px solid var(--border);
+}
+.civ-page .building-units { gap: 0; }
+.civ-page .unit-card {
+  border: 0;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.07);
+  border-radius: 0;
+  background: transparent;
+}
+.civ-page .unit-card:last-child { border-bottom: 0; }
+.civ-page .unit-card:hover {
+  border-color: rgba(255, 255, 255, 0.07);
+  background: rgba(205, 163, 81, 0.08);
+}
+.civ-page .unit-card-body {
+  grid-template-columns: 42px minmax(0, 1fr);
+  gap: 9px;
+  padding: 7px 4px;
+  min-height: 54px;
+}
+.civ-page .unit-image { width: 42px; height: 42px; }
+.civ-page .unit-label { gap: 2px; }
+.civ-page .unit-name { font-size: 0.82rem; color: var(--text); }
+.civ-page .unit-tier {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  border: 0;
+  border-radius: 0;
+  padding: 0;
+  background: transparent;
+  font-size: 0.72rem;
+  font-weight: 600;
+  line-height: 1.3;
+}
+.civ-page .unit-tier::before {
+  content: "";
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: currentColor;
+  flex: none;
+}
+.civ-page .unit-tier.tier-generic { background: transparent; color: var(--text-dim); }
+.civ-page .unit-tier.tier-signature { background: transparent; color: var(--gold-light); }
+.civ-page .unit-tier.tier-good { background: transparent; color: var(--strong); }
+.civ-page .unit-tier.tier-situational { background: transparent; color: var(--gold); }
+.civ-page .unit-tier.tier-bad { background: transparent; color: var(--weak); }
+.civ-page .unit-tier.tier-worst { background: transparent; color: var(--poor); }
+.civ-page .tooltip-pinned { outline: 1px solid var(--gold); outline-offset: 0; background: rgba(205, 163, 81, 0.14); }
+.civ-page .civilization-picker { margin-top: 40px; padding-top: 22px; border-top: 1px solid var(--border); }
 .civ-page .picker-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 20px; margin-bottom: 8px; }
 .civ-page .picker-head .civ-filter { margin: 0; }
-.civ-page .picker-label { font-family: var(--font-body); font-size: var(--fs-md); font-weight: 600; color: var(--text); text-align: left; margin: 0; }
+.civ-page .picker-label { font-family: var(--font-heading); font-size: 1.05rem; font-weight: 700; color: var(--gold-light); text-align: left; margin: 0; }
+@media (max-width: 1024px) {
+  .civ-page .building-groups { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
 @media (max-width: 600px) {
-  .civ-page { padding: 0 0 32px; }
-  .civ-page .civilization-hero { padding: 0 0 20px; grid-template-columns: 1fr; gap: 0; }
-  .civ-page .civilization-emblem { top: 0; right: 0; width: 52px; height: 52px; }
+  .civ-page { padding: 14px 0 32px; }
+  .civ-page .civilizations-heading { padding: 18px; }
+  .civ-page .civilization-hero { padding: 18px; grid-template-columns: 1fr; gap: 0; }
+  .civ-page .civilization-emblem { top: 16px; right: 16px; width: 52px; height: 52px; }
   .civ-page .civilization-strategy { font-size: 1rem; }
-  .civ-page .civilization-hero h1 { font-size: 2.2rem; }
+  .civ-page .civilization-hero h1 { font-size: 2.1rem; }
+  .civ-page .building-groups { grid-template-columns: 1fr; gap: 14px; }
+  .civ-page .building-units { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px 10px; }
+  .civ-page .unit-card-body { grid-template-columns: 36px minmax(0, 1fr); min-height: 48px; padding: 6px 2px; gap: 7px; }
+  .civ-page .unit-image { width: 36px; height: 36px; }
   .civ-page .picker-head .civ-filter { width: 100%; }
 }

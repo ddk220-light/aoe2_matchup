@@ -4,7 +4,64 @@ import pages from '../../generated/remaining-pages.json';
 import '../../features/remaining/patch.css';
 export function getStaticPaths(){return Object.entries(pages.patch_builds).map(([build,p])=>({params:{build},props:{p}}));}
 const {p}=Astro.props;
+const allPatches = pages.patch_index.patches;
 ---
 <BaseLayout page={p.frame}>
- <div class="patch-wrap"><h1>Update {p.build_number} — Balance Changes</h1><p class="patch-date">Released {p.release_date}{p.source_url&&<> · <a class="patch-link" href={p.source_url} target="_blank" rel="nofollow noopener">Official notes ↗</a></>}</p><p class="patch-intro">Every unit changed in Age of Empires II Update {p.build_number}, and how each change moved its fully-upgraded matchups in simulation. Click any unit for the full breakdown.</p><div class="patch-summary" set:html={p.summary_html}/></div>
+ <section class="portal-banner-wrap" style="--portal-banner-img: url('/static/img/banner-chronicle.webp')">
+  <div class="portal-banner">
+   <div class="portal-banner-top">
+    <div class="portal-entity-left">
+     <div>
+      <p class="patch-crumb"><a href="/patches">&larr; All Patches</a></p>
+      <h1>Update {p.build_number} — Balance Changes</h1>
+      <p class="portal-entity-sub">
+       Released {p.release_date}
+       {p.source_url && <> · <a class="patch-link-light" href={p.source_url} target="_blank" rel="nofollow noopener">Official notes ↗</a></>}
+      </p>
+     </div>
+    </div>
+    <div class="portal-kpis">
+     <div class="portal-kpi"><span class="portal-kpi-val">{p.build_number}</span><span class="portal-kpi-lbl">Build Number</span></div>
+     <div class="portal-kpi"><span class="portal-kpi-val">{p.release_date}</span><span class="portal-kpi-lbl">Release Date</span></div>
+    </div>
+   </div>
+  </div>
+ </section>
+
+ <main class="portal-grid">
+  <div class="portal-main">
+   <div class="portal-sec-head">
+    <h2>Affected Units &amp; Matchup Swings</h2>
+    <a href="/patches">All Patches</a>
+   </div>
+   <div class="portal-box patch-detail-box">
+    <p class="patch-intro">Every unit changed in Age of Empires II Update {p.build_number}, and how each change moved its fully-upgraded matchups in simulation. Click any unit for the full breakdown.</p>
+    <div class="patch-summary" set:html={p.summary_html} />
+   </div>
+  </div>
+
+  <aside class="portal-side">
+   <div class="portal-sec-head">
+    <h2>Patch Timeline</h2>
+    <a href="/about">+ Method</a>
+   </div>
+   <div class="portal-box">
+    {allPatches.map(patch => (
+     <a class="portal-matchup-row" href={'/patches/' + patch.build_number}>
+      <span>{patch.title}</span>
+      <span>{patch.release_date}</span>
+     </a>
+    ))}
+   </div>
+
+   <div class="portal-sec-head">
+    <h2>Simulation Basis</h2>
+   </div>
+   <div class="portal-box">
+    <div class="portal-method-note">
+     Matchup swings compare equal-resource Imperial Age V3 armies before and after the balance patch under the 27-unit cap.
+    </div>
+   </div>
+  </aside>
+ </main>
 </BaseLayout>

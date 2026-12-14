@@ -1,7 +1,9 @@
 """Published ranking projection shared by JSON and server-rendered pages."""
+from functools import lru_cache
 import json
 from aoe2x.sim.unit_lines import UNIT_LINES, CIV_MISSING_UNITS
 from aoe2x.advisor.best_units import _compute_missing_techs as compute_missing_techs, _parse_techs_and_bonuses as parse_techs_and_bonuses
+from .database import connect_readonly
 
 INFANTRY_LINE_SLUGS = {"militia", "spear", "shock_infantry"}
 ARCHERY_LINE_SLUGS = {"archer", "skirmisher", "cav_archer", "scorpion", "gunpowder"}
@@ -50,6 +52,42 @@ _V3_BREAKDOWN_YARDSTICKS = (
     ("hand_cannoneer", "Saracen Hand Cannoneer", "versus_hand_cannoneer"),
     ("camel", "Turkish Heavy Camel Rider", "versus_camel"),
 )
+
+
+def _load_ref_metadata_from_cursor(rc):
+    per_slug_civ_techs: dict[tuple[str, str], list[tuple[str, str]]] = {}
+    rc.execute("""
+        SELECT ru.civ_name, ru.unit_slug, rta.tech_name, rta.tech_type
+          FROM ref_units ru
+          JOIN ref_techs_applied rta ON rta.ref_unit_id = ru.id
+    """)
+    for r in rc.fetchall():
+        per_slug_civ_techs.setdefault((r["civ_name"], r["unit_slug"]), []).append(
+            (r["tech_name"], r["tech_type"])
+        )
+    slug_tech_civ_counts: dict[tuple[str, str], int] = {}
+    for (_civ, slug), techs in per_slug_civ_techs.items():
+        standard_techs, _bonus, _eff = parse_techs_and_bonuses(techs, [])
+        for tech in standard_techs:
+            slug_tech_civ_counts[(slug, tech)] = slug_tech_civ_counts.get((slug, tech), 0) + 1
+    reference_techs_by_slug: dict[str, set[str]] = {}
+    for (slug, tech), count in slug_tech_civ_counts.items():
+        if count >= 2:
+            reference_techs_by_slug.setdefault(slug, set()).add(tech)
+    special_by_uid: dict[int, list[tuple[str, str]]] = {}
+    rc.execute("SELECT ref_unit_id, property_name, property_value FROM ref_special_effects")
+    for uid, pname, pval in rc.fetchall():
+        special_by_uid.setdefault(uid, []).append((pname, pval))
+    return per_slug_civ_techs, reference_techs_by_slug, special_by_uid
+
+
+@lru_cache(maxsize=4)
+def _load_ref_metadata_cached(db_file):
+    conn = connect_readonly(db_file)
+    try:
+        return _load_ref_metadata_from_cursor(conn.cursor())
+    finally:
+        conn.close()
 
 LAND_GROUPS = {
     "infantry": ["militia", "spear"],
@@ -216,35 +254,19 @@ def get_unit_line_data(line_slug, *, get_ref_db, get_rankings_derived_db, curren
     # one civ ever has (e.g. Goths' "Gothic Perfusion" has tech_type='work_rate'
     # and only Goths get it — without this filter every other civ's militia
     # line would falsely show "Missing: Gothic Perfusion").
-    _per_slug_civ_techs: dict[tuple[str, str], list[tuple[str, str]]] = {}
-    rc.execute("""
-        SELECT ru.civ_name, ru.unit_slug, rta.tech_name, rta.tech_type
-          FROM ref_units ru
-          JOIN ref_techs_applied rta ON rta.ref_unit_id = ru.id
-    """)
-    for r in rc.fetchall():
-        _per_slug_civ_techs.setdefault((r["civ_name"], r["unit_slug"]), []).append(
-            (r["tech_name"], r["tech_type"])
-        )
-    # Count, per (slug, tech), how many civs apply it.
-    _slug_tech_civ_counts: dict[tuple[str, str], int] = {}
-    for (civ, slug), techs in _per_slug_civ_techs.items():
-        standard_techs, _bonus, _eff = parse_techs_and_bonuses(techs, [])
-        for tech in standard_techs:
-            _slug_tech_civ_counts[(slug, tech)] = _slug_tech_civ_counts.get((slug, tech), 0) + 1
-    # Reference set per slug = standard techs applied by ≥2 civs.
-    _reference_techs_by_slug: dict[str, set[str]] = {}
-    for (slug, tech), count in _slug_tech_civ_counts.items():
-        if count >= 2:
-            _reference_techs_by_slug.setdefault(slug, set()).add(tech)
+    db_file = ""
+    try:
+        db_file = rc.execute("PRAGMA database_list").fetchone()[2] or ""
+    except Exception:
+        db_file = ""
+    if db_file:
+        _per_slug_civ_techs, _reference_techs_by_slug, _special_by_uid = _load_ref_metadata_cached(db_file)
+    else:
+        _per_slug_civ_techs, _reference_techs_by_slug, _special_by_uid = _load_ref_metadata_from_cursor(rc)
 
     def _attach_special(entry):
-        rc.execute(
-            "SELECT property_name, property_value FROM ref_special_effects WHERE ref_unit_id=?",
-            (entry["id"],),
-        )
         parts = []
-        for pname, pval in rc.fetchall():
+        for pname, pval in _special_by_uid.get(entry["id"], ()):
             label = _ABILITY_LABELS.get(pname)
             if label is None:
                 continue

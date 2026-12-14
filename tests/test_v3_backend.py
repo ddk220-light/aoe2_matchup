@@ -134,7 +134,8 @@ def test_battle_page_uses_player_controls_and_public_defaults():
     assert "Resource-based" in body
     assert "Count-based" in body
     assert "Maximum 27 units per side" in body
-    assert 'id="rangedBuffer" checked' in body
+    assert 'id="rangedBuffer"' not in body
+    assert "Ranged-unit buffer" not in body
     assert 'name="armyMode" value="cost" checked' in body
     assert '<span class="rail-title">Team A</span>' in body
     assert '<span class="rail-title">Team B</span>' in body
@@ -185,7 +186,28 @@ def test_resource_based_armies_accept_independent_team_budgets(client):
     assert [team["count"] for team in payload["teams"]] == [27, 14]
 
 
-def test_battle_config_includes_database_owned_ranged_buffer(client):
+def test_battle_config_uses_direct_engagement_without_ranged_buffer(client):
+    response = client.post(
+        "/api/v3/battle-config",
+        json={
+            "teams": [
+                {"civ": "Chinese", "unit_slug": "arbalester", "count": 20},
+                {"civ": "Spanish", "unit_slug": "paladin", "count": 20},
+            ],
+            "army": {"mode": "explicit"},
+            "seed": 7,
+        },
+    )
+    assert response.status_code == 200
+    payload = response.get_json()
+    scenario = payload["scenario"]
+    assert payload["engagementMode"] == "direct"
+    assert scenario["family"] == "ranged_vs_melee"
+    assert scenario["hasRangedBuffer"] is False
+    assert "4" not in scenario.get("auxiliaryArmiesByOwner", {})
+
+
+def test_battle_config_rejects_ranged_buffer(client):
     response = client.post(
         "/api/v3/battle-config",
         json={
@@ -198,39 +220,8 @@ def test_battle_config_includes_database_owned_ranged_buffer(client):
             "seed": 7,
         },
     )
-    assert response.status_code == 200
-    payload = response.get_json()
-    scenario = payload["scenario"]
-    assert scenario["family"] == "ranged_vs_melee"
-    assert scenario["hasRangedBuffer"] is True
-    auxiliary = scenario["auxiliaryArmiesByOwner"]["4"]
-    assert len(auxiliary["cells"]) == 5
-    assert auxiliary["mechanics"]["unit_master"] == 448
-    validate_runtime_profile(auxiliary["mechanics"])
-    assert scenario["victoryTeams"] == [
-        {"winnerOwner": 2, "owners": [2, 4]},
-        {"winnerOwner": 3, "owners": [3]},
-    ]
-
-
-def test_battle_config_silently_ignores_buffer_for_same_family_fights(client):
-    response = client.post(
-        "/api/v3/battle-config",
-        json={
-            "teams": [
-                {"civ": "Spanish", "unit_slug": "champion", "count": 15},
-                {"civ": "Spanish", "unit_slug": "paladin", "count": 15},
-            ],
-            "army": {"mode": "explicit"},
-            "engagement_mode": "ranged_buffer",
-            "seed": 8,
-        },
-    )
-    assert response.status_code == 200
-    payload = response.get_json()
-    assert payload["engagementMode"] == "direct"
-    assert payload["scenario"]["family"] == "melee_vs_melee"
-    assert payload["scenario"]["hasRangedBuffer"] is False
+    assert response.status_code == 400
+    assert "direct" in response.get_json()["error"]
 
 
 def test_battle_config_accepts_zero_weight_but_rejects_all_zero(client):
@@ -291,7 +282,6 @@ def test_database_profiles_run_direct_and_buffered_headless_smokes(client):
                 {"civ": "Spanish", "unit_slug": "paladin", "count": 2},
             ],
             "army": {"mode": "explicit"},
-            "engagement_mode": "ranged_buffer",
             "seed": 12,
         },
     ).get_json()

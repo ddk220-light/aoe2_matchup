@@ -760,47 +760,88 @@ td.hc-cell {
     }
 }
 
-/* "Rankings at a glance" — visible, crawlable top-units-per-category summary. */
+/* Dotabuff-style micro-bar directly under Score */
+.stats-table td.num-ranking_score,
+.stats-table td.num-anti_building_score,
+.stats-table td.num-naval_effectiveness {
+    min-width: 78px;
+}
+.score-val { display: block; line-height: 1.15; }
+.score-microbar {
+    display: block;
+    width: 100%;
+    height: 3px;
+    margin-top: 3px;
+    background: color-mix(in srgb, var(--border) 85%, transparent);
+    border-radius: 1px;
+    overflow: hidden;
+}
+.score-microfill { display: block; height: 100%; border-radius: 1px; }
+.score-microfill.is-strong { background: var(--strong); }
+.score-microfill.is-mid { background: var(--weak); }
+.score-microfill.is-poor { background: var(--poor); }
+
+/* "Rankings at a glance" — compact crawlable almanac directory */
 .rankings-ssr {
-    max-width: var(--container-max);
-    margin: 40px auto 0;
-    padding: 28px var(--gutter) 56px;
+    max-width: var(--container-data, 1760px);
+    margin: 32px auto 0;
+    padding: 20px var(--gutter) 40px;
     border-top: 1px solid var(--border);
 }
 .rankings-ssr-title {
-    font-family: var(--font-display);
-    color: var(--gold);
-    font-size: var(--fs-lg);
-    letter-spacing: 0;
+    font-family: var(--font-heading);
+    color: var(--text);
+    font-size: var(--fs-md);
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
     margin: 0 0 8px;
 }
 .rankings-ssr-intro {
     color: var(--text-muted);
-    font-size: var(--fs-sm);
-    line-height: var(--lh-base);
-    max-width: 760px;
-    margin: 0 0 24px;
+    font-size: var(--fs-xs);
+    line-height: 1.5;
+    max-width: 920px;
+    margin: 0 0 10px;
 }
-.rankings-ssr-group { margin-bottom: 28px; }
+.rankings-ssr-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(290px, 1fr));
+    gap: 14px;
+    margin: 16px 0 20px;
+}
+.rankings-ssr-group {
+    background: var(--bg-warm);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-md, 2px);
+    padding: 10px 12px;
+    margin-bottom: 0;
+}
 .rankings-ssr-group h3 {
-    color: var(--gold);
-    font-size: var(--fs-md);
+    color: var(--text);
+    font-size: var(--fs-sm);
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.03em;
     margin: 0 0 8px;
+    padding-bottom: 6px;
+    border-bottom: 1px solid var(--border);
 }
 .rankings-ssr-table {
     width: 100%;
     border-collapse: collapse;
-    font-size: var(--fs-sm);
+    font-size: var(--fs-xs);
+    font-variant-numeric: tabular-nums;
 }
 .rankings-ssr-table th,
 .rankings-ssr-table td {
     text-align: left;
-    padding: 6px 10px;
+    padding: 4px 6px;
     border-bottom: 1px solid var(--border);
 }
-.rankings-ssr-table th { color: var(--text-muted); font-weight: 600; }
+.rankings-ssr-table th { color: var(--text-dim); font-weight: 600; }
 .rankings-ssr-table td:last-child,
-.rankings-ssr-table th:last-child { text-align: right; }
+.rankings-ssr-table th:last-child { text-align: right; font-family: var(--font-mono); font-weight: 600; }
 
 .rankings-ssr-lines h3 { font-family: var(--font-display); color: var(--gold); font-size: var(--fs-md, 1rem); margin: 18px 0 8px; }
 .rankings-ssr-lines ul { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 6px 16px; }
@@ -812,11 +853,11 @@ td.hc-cell {
    while only Unit, Score, and Special are presented at phone widths. */
 @media (max-width: 768px) {
     .rankings-container {
-        width: 100%;
-        max-width: 100%;
+        width: var(--container-site);
+        max-width: none;
         box-sizing: border-box;
-        padding-left: 12px;
-        padding-right: 12px;
+        padding-left: 0;
+        padding-right: 0;
     }
     #lineSelector .tab-bar {
         display: grid;
@@ -892,7 +933,7 @@ td.hc-cell {
     }
     #tableContainer .line-checkbox {
         min-height: 32px;
-        padding: 0;
+        padding: 3px 10px 3px 7px;
         font-size: 0.72rem;
     }
     #tableContainer .line-checkbox input[type="checkbox"] {
@@ -1056,17 +1097,17 @@ tr.row-deeplink-highlight { outline: 2px solid var(--gold); outline-offset: -2px
 .tab-separator { display: none; }
 .unit-tab {
     padding: 9px 16px 9px 10px; font-size: var(--fs-base); margin-bottom: -1px;
-    border-bottom: 3px solid transparent; border-radius: 6px 6px 0 0; transition: none;
+    border-bottom: 2px solid transparent; border-radius: 0; transition: none;
 }
-.unit-tab:hover { background: var(--bg-hover); }
-.unit-tab.active { color: var(--text); border-bottom-color: var(--brass); background: none; }
+.unit-tab:hover { background: rgba(205, 163, 81, 0.08); }
+.unit-tab.active { color: var(--gold-light); border-bottom-color: var(--gold-light); background: none; }
 
 .civ-filter-wrap { gap: 10px 18px; margin-bottom: 14px; }
 .civ-filter-wrap input[type="text"] { width: 230px; padding: 7px 12px; font-size: var(--fs-base); background: var(--surface-elevated); }
 .civ-filter-wrap input[type="text"]:focus { outline: 2px solid var(--gold); outline-offset: -1px; }
 .line-filters { gap: 6px; flex-wrap: wrap; }
 .line-filters-label { font-size: var(--fs-sm); margin-right: 2px; }
-.line-checkbox { font-size: var(--fs-sm); padding: 4px 9px 4px 7px; border: 1px solid var(--border); border-radius: 999px; background: var(--bg); color: var(--text); }
+.line-checkbox { font-size: var(--fs-sm); padding: 4px 11px 4px 8px; border: 1px solid var(--border); border-radius: var(--radius-sm); background: var(--bg); color: var(--text); }
 .line-checkbox:has(input:not(:checked)) { color: var(--text-dim); background: none; }
 .expand-btn, .export-btn {
     margin: 0; padding: 6px 12px; font-family: var(--font-body); font-size: var(--fs-sm); font-weight: 500;
@@ -1104,7 +1145,7 @@ tr.row-deeplink-highlight { outline: 2px solid var(--gold); outline-offset: -2px
     color: #7a5a14; background: color-mix(in srgb, var(--brass) 22%, transparent); border-radius: 3px; vertical-align: 1px;
 }
 [data-theme="dark"] .unique-mark { color: var(--brass); }
-.special-cell, .special-cell > div { max-width: 420px; }
+.special-cell, .special-cell > div { max-width: 420px; min-width: 220px; }
 .special-cell { font-size: var(--fs-sm); line-height: 1.35; }
 .special-cell > div { white-space: normal; overflow: visible; }
 .special-cell .special-bonuses, .special-cell .special-missing { color: var(--text-muted); font-size: var(--fs-sm); }
@@ -1128,3 +1169,48 @@ tr.row-deeplink-highlight { outline: 2px solid var(--gold); outline-offset: -2px
 }
 .stats-table tbody td:first-child, .stats-table tr.unique-row td:first-child, .stats-table tr:hover td:first-child { background: none; }
 .stats-table .col-chevron { display: none; }
+.portal-main .table-container { margin-top: 0; overflow-x: auto; }
+.portal-main .stats-table { min-width: 0; width: 100%; font-size: 0.78rem; }
+.portal-main .stats-table th,
+.portal-main .stats-table td { top: 0; padding: 7px 6px; }
+.portal-main .stats-table th:last-child,
+.portal-main .stats-table td.special-cell { white-space: normal; }
+.portal-main .unit-cell img.sprite { width: 1.75rem; height: 1.75rem; }
+.portal-main .special-cell,
+.portal-main .special-cell > div { min-width: 0; max-width: 190px; white-space: normal; word-break: break-word; }
+.rankings-ssr { width: var(--container-site); max-width: none; margin: 0 auto 32px; padding: 24px 0 40px; border-top: 1px solid var(--border); }
+
+.unit-anim-preview {
+    position: fixed;
+    z-index: 1200;
+    pointer-events: none;
+    width: 156px;
+    padding: 12px 10px 10px;
+    background: #131722;
+    border: 1px solid var(--gold-dark);
+    border-radius: var(--radius-md);
+    box-shadow: 0 14px 36px rgba(0, 0, 0, 0.72);
+    text-align: center;
+}
+.unit-anim-preview[hidden] { display: none; }
+.unit-anim-preview img {
+    display: block;
+    width: 108px;
+    height: 108px;
+    margin: 0 auto 8px;
+    object-fit: contain;
+}
+.unit-anim-preview strong {
+    display: block;
+    font-family: var(--font-heading);
+    font-size: 0.92rem;
+    font-weight: 700;
+    line-height: 1.2;
+    color: var(--gold-light);
+}
+.unit-anim-preview span {
+    display: block;
+    margin-top: 2px;
+    font-size: 0.74rem;
+    color: var(--text-muted);
+}

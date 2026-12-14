@@ -2,6 +2,10 @@
 export const prerender = false;
 import BaseLayout from '../../layouts/BaseLayout.astro';
 import release from '../../generated/release.json';
+import {isPublicHost} from '../../lib/site-policy.mjs';
+if (isPublicHost(Astro.url.hostname)) {
+  return new Response('Not found', {status: 404, headers: {'Cache-Control': 'no-store'}});
+}
 let binding;
 let bindingError;
 try {

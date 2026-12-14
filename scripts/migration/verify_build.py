@@ -25,7 +25,8 @@ with module.app.test_client() as client:
     for name, path in [('metadata', '/api/economy'), ('franks', '/api/economy/Franks'), ('wu', '/api/economy/Wu')]:
         response = client.get(path)
         assert response.status_code == 200 and response.is_json, path
-        assert response.headers['Cache-Control'] == 'no-store', path
+        assert response.headers['Cache-Control'] == 'public, max-age=300, stale-while-revalidate=86400', path
+        assert response.headers['Vercel-CDN-Cache-Control'] == 'public, s-maxage=86400, stale-while-revalidate=604800', path
         static = root / 'apps/web/public' / economy['files'][name]['url'].removeprefix('/')
         assert response.data == static.read_bytes(), path
     assert client.get('/api/economy/franks').status_code == 404

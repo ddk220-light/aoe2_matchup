@@ -16,7 +16,23 @@ const team_icons=Object.fromEntries([...new Set([...saved.units.map((u:{name:str
 const config={...saved,emblems,icons:catalog.icons,icon_names:pages.icon_names,team_icons,files:data.components.advisor.files};
 ---
 <BaseLayout page={frame}>
- <div class="page-header"><h1>Matchup Advisor</h1><p class="subtitle">Pick your civilization and your opponent's. See which unit to build, what it beats, and what to add for the units it loses to.</p></div>
+ <section class="portal-banner-wrap" style="--portal-banner-img: url('/static/img/banner-advisor.webp')">
+  <div class="portal-banner">
+   <div class="portal-banner-top">
+    <div class="portal-entity-left">
+     <div>
+      <h1>Matchup Advisor</h1>
+      <p class="portal-entity-sub">Pick your civilization and your opponent's. See which unit to build, what it beats, and what to add for the units it loses to.</p>
+     </div>
+    </div>
+    <div class="portal-kpis">
+     <div class="portal-kpi"><span class="portal-kpi-val">{saved.civilizations.length}</span><span class="portal-kpi-lbl">Civilizations</span></div>
+     <div class="portal-kpi"><span class="portal-kpi-val">1:0.9:1.1</span><span class="portal-kpi-lbl">F:W:G Weight</span></div>
+     <div class="portal-kpi"><span class="portal-kpi-val">185872</span><span class="portal-kpi-lbl">Game Patch</span></div>
+    </div>
+   </div>
+  </div>
+ </section>
  <div class="container ma-advisor is-choosing">
   <div class="ma-picker"><button type="button" class="ma-slot ma-slot-left" id="slot-left"></button><span class="ma-vs">vs</span><button type="button" class="ma-slot ma-slot-right" id="slot-right"></button></div>
   <section class="ma-chooser" aria-label="Choose a civilization">

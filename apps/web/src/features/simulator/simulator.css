@@ -226,27 +226,25 @@
 /* ---------- Unit grid ---------- */
 .unit-grid {
     display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(4.375rem, 1fr));
-    gap: 0;
-    overflow: hidden;
-    border: 1px solid var(--border);
-    border-radius: 6px;
+    grid-template-columns: repeat(auto-fill, minmax(4.5rem, 1fr));
+    gap: 4px;
+    overflow: visible;
+    border: 0;
+    border-radius: 0;
 }
 .unit-pick {
     display: flex;
     flex-direction: column;
     align-items: center;
-    gap: 2px;
+    gap: 3px;
     min-width: 0;
     width: auto;
-    padding: 6px 2px;
-    background: var(--bg-warm);
-    border: 0;
-    border-right: 1px solid var(--border);
-    border-bottom: 1px solid var(--border);
-    border-radius: 0;
+    padding: 6px 4px;
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm, 2px);
     cursor: pointer;
-    transition: all 0.2s;
+    transition: border-color 0.15s, background 0.15s;
 }
 .unit-pick:hover {
     border-color: var(--gold-dark);
@@ -526,24 +524,13 @@
    on load and on stack/unstack. height:auto lets the ratio drive the height. */
 #battleCanvas {
     display: block;
-    border: 1px solid color-mix(in srgb, var(--gold-dark) 70%, var(--border));
-    border-radius: 10px;
-    background: #111a15;
+    border: 1px solid var(--border-light);
+    border-radius: var(--radius-md, 3px);
+    background: var(--canvas-bg, #1e281d);
     width: 100%;
     height: auto;
     aspect-ratio: 3 / 2;
-    box-shadow: var(--shadow-card);
-}
-
-.buffer-option {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    gap: 7px;
-    margin-top: 10px;
-    color: var(--text-muted);
-    font-size: var(--fs-xs);
-    cursor: pointer;
+    box-shadow: none;
 }
 
 .v3-map-status {
@@ -1116,7 +1103,7 @@
     align-items: center;
 }
 .player-time-slot { justify-content: flex-end; padding-right: 18px; }
-.player-balance-slot { padding-left: 18px; }
+.player-balance-slot { padding-left: 18px; justify-content: flex-end; gap: 8px; }
 .transport-controls {
     display: flex;
     align-items: center;
@@ -1314,8 +1301,46 @@
 
 /* ===== Battle phase ===== */
 .sim-stage.battle-active .team-rail { flex-basis: clamp(250px, 21vw, 340px); }
-.sim-stage.battle-active .rail-search { display: none; }
 .sim-stage.battle-active .rail-live { display: block; }
+
+/* Compact unit spec drawer inside active rail */
+.unit-spec-mini {
+    margin: 9px 0 0;
+    padding-top: 7px;
+    border-top: 1px solid var(--border);
+    display: grid;
+    gap: 3px;
+    font-size: 0.72rem;
+}
+.unit-spec-mini[hidden] { display: none; }
+.unit-spec-mini > div {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: 8px;
+}
+.unit-spec-mini dt { color: var(--text-muted); font-weight: 500; }
+.unit-spec-mini dd { margin: 0; color: var(--text); font-weight: 600; font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
+
+.arena-quick-actions {
+    display: flex;
+    justify-content: flex-end;
+    gap: 6px;
+}
+.arena-quick-actions[hidden] { display: none; }
+.arena-util-btn {
+    padding: 4px 9px;
+    font: inherit;
+    font-size: 0.72rem;
+    font-weight: 600;
+    color: var(--text-muted);
+    background: var(--bg-warm);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm, 2px);
+    cursor: pointer;
+    white-space: nowrap;
+}
+.arena-util-btn:hover { color: var(--text); border-color: var(--gold); }
 /* Picked civ/unit badges and their Change actions stay available throughout
    playback. Selecting one resets the active battle before opening its picker. */
 /* (No canvas cap to lift — the arena widens via the rail transition below.) */
@@ -1540,12 +1565,53 @@
     #battleCanvas { aspect-ratio: 3 / 4; }
 }
 
-/* Homepage flagship "about" section — crawlable site description + tool links. */
-.home-about { border-top: 1px solid var(--border); margin-top: 32px; padding: 32px var(--gutter) 8px; }
-.home-about-inner { max-width: var(--container-max); margin: 0 auto; }
-.home-about h2 { font-family: var(--font-display); color: var(--text); font-size: var(--fs-lg); margin: 0 0 12px; letter-spacing: 0; }
-.home-about p { color: var(--text-muted); font-size: var(--fs-base); line-height: var(--lh-base); max-width: 820px; margin: 0 0 20px; }
-.home-about p a { color: var(--gold); white-space: nowrap; }
+/* Homepage quick-run matchup directory + reference index (replaces 5-card grid). */
+.home-about { border-top: 1px solid var(--border); margin-top: 24px; padding: 28px 0 8px; }
+.home-about-inner { width: var(--container-site); margin: 0 auto; }
+html[data-simulator-prefilled="both"] #portalDraftDrawer:not([data-drawer-open="true"]) { display: none; }
+.pt-drawer .rail-live { display: none !important; }
+.home-about-grid { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); gap: 24px; align-items: start; }
+.home-about-panel {
+    background-color: var(--bg-card);
+    background-image: var(--aoe-textile-bg);
+    background-size: 100% 100%, 256px 256px;
+    background-blend-mode: normal, overlay;
+    border: 1px solid var(--border);
+    border-radius: var(--radius-md);
+    padding: 16px 18px;
+}
+.home-panel-head {
+    display: flex; align-items: baseline; justify-content: space-between; gap: 12px;
+    padding-bottom: 8px; margin-bottom: 10px; border-bottom: 1px solid var(--border);
+}
+.home-panel-head h2 {
+    font-family: var(--font-heading); font-size: 1.05rem; font-weight: 700;
+    color: var(--gold-light); margin: 0; letter-spacing: 0.02em;
+}
+.home-panel-head a { font-size: 0.8rem; font-weight: 600; color: var(--link-data); white-space: nowrap; }
+.preset-matchup-list { list-style: none; padding: 0; margin: 0; }
+.preset-matchup-list a {
+    display: flex; align-items: center; justify-content: space-between; gap: 10px;
+    padding: 8px 6px; border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+    color: var(--text); font-size: 0.86rem; font-weight: 600;
+    text-decoration: none;
+}
+.preset-matchup-list li:last-child a { border-bottom: 0; }
+.preset-matchup-list a:hover { background: rgba(205, 163, 81, 0.10); color: var(--gold-light); }
+.preset-matchup-list em {
+    font-style: normal; font-size: 0.76rem; font-weight: 600; color: var(--text-muted);
+    white-space: nowrap; font-variant-numeric: tabular-nums;
+}
+.home-about-copy { color: var(--text-muted); font-size: var(--fs-sm); line-height: 1.5; margin: 0 0 12px; }
+.home-tools-table { width: 100%; border-collapse: collapse; font-size: var(--fs-sm); }
+.home-tools-table th, .home-tools-table td { padding: 7px 0; border-top: 1px solid var(--border); text-align: left; vertical-align: top; }
+.home-tools-table tr:first-child th, .home-tools-table tr:first-child td { border-top: 0; }
+.home-tools-table th { width: 145px; font-weight: 700; padding-right: 12px; white-space: nowrap; }
+.home-tools-table th a { color: var(--gold); }
+.home-tools-table td { color: var(--text-muted); font-size: var(--fs-xs); line-height: 1.4; }
+@media (max-width: 900px) {
+    .home-about-grid { grid-template-columns: 1fr; }
+}
 /* Shared army links already require two matchup cards. Reserve their real
    layout before data arrives, including the badge and portrait header boxes. */
 @media (max-width: 1024px) {
@@ -1553,8 +1619,3 @@
     html[data-simulator-prefilled] .rail-picker { min-height: 108px; }
     html[data-simulator-prefilled] .progress-header { min-height: 48px; }
 }
-.home-about-tools { list-style: none; padding: 0; margin: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 10px; }
-.home-about-tools a { display: block; padding: 12px 14px; border: 1px solid var(--border); border-radius: 10px; background: var(--bg-warm); color: var(--text); text-decoration: none; transition: border-color 0.15s ease, background 0.15s ease; }
-.home-about-tools a:hover { border-color: var(--gold); background: var(--bg-hover); }
-.home-about-tools strong { display: block; color: var(--gold); font-size: var(--fs-md); margin-bottom: 2px; }
-.home-about-tools span { color: var(--text-muted); font-size: var(--fs-sm); }

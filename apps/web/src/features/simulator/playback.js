@@ -1,5 +1,5 @@
-import {ENGINE_ROOT} from './catalog.mjs';
-const {buildSelectionPreviewUnits, createMapRenderer} = await import(/* @vite-ignore */ `${ENGINE_ROOT}/v3-runtime/viewer/map-renderer.js`);
+import {ENGINE_ROOT, VIEWER_QUERY} from './catalog.mjs';
+const {buildSelectionPreviewUnits, createMapRenderer} = await import(/* @vite-ignore */ `${ENGINE_ROOT}/v3-runtime/viewer/map-renderer.js${VIEWER_QUERY}`);
 import { WorkerSession } from "./worker-session.js";
 import {operation, trackEvent} from '../../lib/operations.mjs';
 

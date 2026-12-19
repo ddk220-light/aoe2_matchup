@@ -98,15 +98,19 @@ def run_ga(client: BetaAnalyticsDataClient, property_id: str, start: str, end: s
         ))
     if clean:
         # Exclude confirmed China/scraper bot clusters without dropping real users:
-        # 1) 1600x1600 square headless viewport (0% engagement)
-        filters.append(FilterExpression(
-            not_expression=FilterExpression(
-                filter=Filter(
-                    field_name="screenResolution",
-                    string_filter=Filter.StringFilter(value="1600x1600"),
+        # 1) Confirmed headless/square scraper viewports (0-1% engagement, ~0.3-0.8s avg):
+        #    - 1600x1600 (China Beijing bot cluster: 664 sessions, 0 engaged)
+        #    - 1366x1366 (Singapore bot cluster: 12 sessions, 0 engaged)
+        #    - 1280x1200 (Singapore bot cluster: 299 sessions, 0.3s avg)
+        for bad_res in ("1600x1600", "1366x1366", "1280x1200"):
+            filters.append(FilterExpression(
+                not_expression=FilterExpression(
+                    filter=Filter(
+                        field_name="screenResolution",
+                        string_filter=Filter.StringFilter(value=bad_res),
+                    )
                 )
-            )
-        ))
+            ))
         # 2) China + Android Webview + 393x851 + English (0% engagement)
         filters.append(FilterExpression(
             not_expression=FilterExpression(
@@ -147,7 +151,7 @@ def main():
     parser.add_argument("--days", type=int, default=14)
     parser.add_argument("--property-id", default=None)
     parser.add_argument("--clean", action="store_true",
-                        help="Exclude confirmed headless bot fingerprints (1600x1600 & CN 393x851 English Android WebView)")
+                        help="Exclude confirmed headless bot fingerprints (CN 1600x1600 & 393x851 WebView, SG 1280x1200 & 1366x1366)")
     args = parser.parse_args()
 
     creds = get_credentials()

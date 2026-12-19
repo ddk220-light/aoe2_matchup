@@ -2,9 +2,19 @@ import {isPublicHost} from './site-policy.mjs';
 import {operation, trackEvent} from './operations.mjs';
 
 const id = 'G-MYNEW08LBR';
+const isAutomatedBrowser = () => {
+    try {
+        if (navigator.webdriver === true) return true;
+        const ua = navigator.userAgent || '';
+        return /\bHeadlessChrome\b|\bPhantomJS\b|\bPlaywright\b|\bPuppeteer\b/i.test(ua);
+    } catch {
+        return false;
+    }
+};
 const publicPage = () => isPublicHost(location.hostname)
     && !location.pathname.startsWith('/migration-review/')
-    && window[`ga-disable-${id}`] !== true;
+    && window[`ga-disable-${id}`] !== true
+    && !isAutomatedBrowser();
 const stages = new Set(['configuration_ready', 'configuration_error', 'worker_ready',
     'first_frame', 'simulation_error', 'media_error']);
 const funnelEvents = new Set([

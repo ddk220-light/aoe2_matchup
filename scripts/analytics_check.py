@@ -1,0 +1,247 @@
+"""Read-only GA4 Data API + Google Search Console API diagnostic tool for aoe2matchup.com.
+
+Usage:
+    .venv/bin/python scripts/analytics_check.py                # Auto-auth & run China bot-vs-human audit
+    .venv/bin/python scripts/analytics_check.py --days 30      # Custom lookback window
+"""
+from __future__ import annotations
+
+import argparse
+import datetime as dt
+import json
+import sys
+from pathlib import Path
+
+from google.auth.transport.requests import Request
+from google.oauth2.credentials import Credentials
+from google_auth_oauthlib.flow import InstalledAppFlow
+from googleapiclient.discovery import build
+from google.analytics.data_v1beta import BetaAnalyticsDataClient
+from google.analytics.data_v1beta.types import (
+    DateRange,
+    Dimension,
+    Filter,
+    FilterExpression,
+    FilterExpressionList,
+    Metric,
+    OrderBy,
+    RunReportRequest,
+)
+
+CONFIG_DIR = Path.home() / ".config" / "aoe2matchup"
+CLIENT_FILE = CONFIG_DIR / "google-oauth-client.json"
+TOKEN_FILE = CONFIG_DIR / "google-oauth-token.json"
+SCOPES = [
+    "https://www.googleapis.com/auth/analytics.readonly",
+    "https://www.googleapis.com/auth/webmasters.readonly",
+]
+
+
+def get_credentials() -> Credentials:
+    creds = None
+    if TOKEN_FILE.exists():
+        creds = Credentials.from_authorized_user_file(str(TOKEN_FILE), SCOPES)
+    if not creds or not creds.valid:
+        if creds and creds.expired and creds.refresh_token:
+            creds.refresh(Request())
+        else:
+            if not CLIENT_FILE.exists():
+                sys.exit(f"Missing OAuth client file: {CLIENT_FILE}")
+            flow = InstalledAppFlow.from_client_secrets_file(str(CLIENT_FILE), SCOPES)
+            creds = flow.run_local_server(port=0, open_browser=True, prompt="consent")
+        CONFIG_DIR.mkdir(parents=True, exist_ok=True)
+        TOKEN_FILE.write_text(creds.to_json())
+        TOKEN_FILE.chmod(0o600)
+    return creds
+
+
+def discover_ga4_property(creds: Credentials) -> tuple[str, str]:
+    """Return (property_id, display_name) preferring aoe2matchup / G-MYNEW08LBR."""
+    admin = build("analyticsadmin", "v1beta", credentials=creds)
+    resp = admin.accountSummaries().list().execute()
+    candidates = []
+    for acct in resp.get("accountSummaries", []):
+        for prop in acct.get("propertySummaries", []):
+            pid = prop["property"].split("/")[-1]
+            name = prop.get("displayName", pid)
+            candidates.append((pid, name))
+    if not candidates:
+        sys.exit("No GA4 properties found for this Google account.")
+    for pid, name in candidates:
+        if "aoe2" in name.lower():
+            return pid, name
+    print("Available GA4 properties:")
+    for pid, name in candidates:
+        print(f"  - {pid}: {name}")
+    return candidates[0]
+
+
+def run_ga(client: BetaAnalyticsDataClient, property_id: str, start: str, end: str,
+           dims: list[str], metrics: list[str],
+           country: str | None = None, limit: int = 20,
+           order_metric: str | None = None, desc: bool = True,
+           clean: bool = False):
+    req = RunReportRequest(
+        property=f"properties/{property_id}",
+        date_ranges=[DateRange(start_date=start, end_date=end)],
+        dimensions=[Dimension(name=d) for d in dims],
+        metrics=[Metric(name=m) for m in metrics],
+        limit=limit,
+    )
+    filters = []
+    if country:
+        filters.append(FilterExpression(
+            filter=Filter(
+                field_name="country",
+                string_filter=Filter.StringFilter(value=country),
+            )
+        ))
+    if clean:
+        # Exclude confirmed China/scraper bot clusters without dropping real users:
+        # 1) 1600x1600 square headless viewport (0% engagement)
+        filters.append(FilterExpression(
+            not_expression=FilterExpression(
+                filter=Filter(
+                    field_name="screenResolution",
+                    string_filter=Filter.StringFilter(value="1600x1600"),
+                )
+            )
+        ))
+        # 2) China + Android Webview + 393x851 + English (0% engagement)
+        filters.append(FilterExpression(
+            not_expression=FilterExpression(
+                and_group=FilterExpressionList(expressions=[
+                    FilterExpression(filter=Filter(field_name="country", string_filter=Filter.StringFilter(value="China"))),
+                    FilterExpression(filter=Filter(field_name="browser", string_filter=Filter.StringFilter(value="Android Webview"))),
+                    FilterExpression(filter=Filter(field_name="screenResolution", string_filter=Filter.StringFilter(value="393x851"))),
+                    FilterExpression(filter=Filter(field_name="language", string_filter=Filter.StringFilter(value="English"))),
+                ])
+            )
+        ))
+    if len(filters) == 1:
+        req.dimension_filter = filters[0]
+    elif len(filters) > 1:
+        req.dimension_filter = FilterExpression(and_group=FilterExpressionList(expressions=filters))
+    if order_metric:
+        req.order_bys = [OrderBy(metric=OrderBy.MetricOrderBy(metric_name=order_metric), desc=desc)]
+    else:
+        req.order_bys = [OrderBy(dimension=OrderBy.DimensionOrderBy(dimension_name=dims[0]), desc=False)]
+    return client.run_report(req)
+
+
+def print_report(title: str, resp):
+    print(f"\n=== {title} ===")
+    if not resp.rows:
+        print("  (no data)")
+        return
+    headers = [d.name for d in resp.dimension_headers] + [m.name for m in resp.metric_headers]
+    print(" | ".join(headers))
+    print("-" * max(40, len(" | ".join(headers))))
+    for row in resp.rows:
+        vals = [v.value for v in row.dimension_values] + [v.value for v in row.metric_values]
+        print(" | ".join(vals))
+
+
+def main():
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--days", type=int, default=14)
+    parser.add_argument("--property-id", default=None)
+    parser.add_argument("--clean", action="store_true",
+                        help="Exclude confirmed headless bot fingerprints (1600x1600 & CN 393x851 English Android WebView)")
+    args = parser.parse_args()
+
+    creds = get_credentials()
+    if args.property_id:
+        prop_id, prop_name = args.property_id, f"properties/{args.property_id}"
+    else:
+        try:
+            prop_id, prop_name = discover_ga4_property(creds)
+        except Exception as e:
+            sys.exit(
+                f"Could not auto-discover GA4 property ({e}). "
+                "Enable 'Google Analytics Admin API' or pass --property-id <NUMERIC_ID>."
+            )
+    print(f"Using GA4 Property: {prop_name} (ID: {prop_id})")
+
+    end = dt.date.today().isoformat()
+    start = (dt.date.today() - dt.timedelta(days=args.days)).isoformat()
+    ga = BetaAnalyticsDataClient(credentials=creds)
+
+    base_metrics = [
+        "activeUsers",
+        "sessions",
+        "engagedSessions",
+        "engagementRate",
+        "averageSessionDuration",
+        "screenPageViews",
+        "eventCount",
+    ]
+    mode = " [CLEAN]" if args.clean else ""
+    print_report(f"Top Countries{mode} ({start} to {end})",
+                 run_ga(ga, prop_id, start, end, ["country"], base_metrics, limit=15, order_metric="sessions", clean=args.clean))
+    print_report(f"China Daily Trend{mode} ({start} to {end})",
+                 run_ga(ga, prop_id, start, end, ["date"], base_metrics, country="China", limit=40, clean=args.clean))
+    print_report(f"China — City / Device / OS / Browser{mode}",
+                 run_ga(ga, prop_id, start, end, ["city", "deviceCategory", "operatingSystem", "browser"],
+                        ["sessions", "engagedSessions", "averageSessionDuration", "eventCount"],
+                        country="China", limit=20, order_metric="sessions", clean=args.clean))
+    print_report(f"China — Screen Resolution & Language{mode}",
+                 run_ga(ga, prop_id, start, end, ["screenResolution", "language"],
+                        ["sessions", "engagedSessions", "averageSessionDuration"],
+                        country="China", limit=20, order_metric="sessions", clean=args.clean))
+    print_report(f"China — Source / Medium{mode}",
+                 run_ga(ga, prop_id, start, end, ["sessionSourceMedium"],
+                        ["sessions", "engagedSessions", "engagementRate", "averageSessionDuration"],
+                        country="China", limit=15, order_metric="sessions", clean=args.clean))
+    print_report(f"China — Landing Pages{mode}",
+                 run_ga(ga, prop_id, start, end, ["landingPagePlusQueryString"],
+                        ["sessions", "engagedSessions", "averageSessionDuration", "eventCount"],
+                        country="China", limit=20, order_metric="sessions", clean=args.clean))
+    print_report(f"China — Events Fired (Real User Signal){mode}",
+                 run_ga(ga, prop_id, start, end, ["eventName"],
+                        ["eventCount", "activeUsers"],
+                        country="China", limit=25, order_metric="eventCount", clean=args.clean))
+    print_report(f"United States — Events Fired (Baseline Comparison){mode}",
+                 run_ga(ga, prop_id, start, end, ["eventName"],
+                        ["eventCount", "activeUsers"],
+                        country="United States", limit=25, order_metric="eventCount", clean=args.clean))
+
+    # Search Console
+    try:
+        sc = build("searchconsole", "v1", credentials=creds)
+        sites = sc.sites().list().execute().get("siteEntry", [])
+        target_site = None
+        for s in sites:
+            if "aoe2matchup" in s["siteUrl"].lower():
+                target_site = s["siteUrl"]
+                break
+        if not target_site:
+            print("\n=== Search Console ===\n  No aoe2matchup site found:", [s["siteUrl"] for s in sites])
+            return
+        print(f"\n=== Search Console ({target_site}, {start} to {end}) ===")
+        body = {"startDate": start, "endDate": end, "dimensions": ["country"], "rowLimit": 15}
+        rows = sc.searchanalytics().query(siteUrl=target_site, body=body).execute().get("rows", [])
+        print("country | clicks | impressions | ctr | position")
+        for r in rows:
+            print(f"{r['keys'][0]} | {r['clicks']} | {r['impressions']} | {r['ctr']:.3f} | {r['position']:.1f}")
+        body_cn = {
+            "startDate": start,
+            "endDate": end,
+            "dimensions": ["query"],
+            "dimensionFilterGroups": [{
+                "filters": [{"dimension": "country", "operator": "equals", "expression": "chn"}]
+            }],
+            "rowLimit": 15,
+        }
+        cn_rows = sc.searchanalytics().query(siteUrl=target_site, body=body_cn).execute().get("rows", [])
+        print("\n=== Search Console — China (chn) Top Queries ===")
+        if not cn_rows:
+            print("  (no Search Console clicks/impressions from China)")
+        for r in cn_rows:
+            print(f"{r['keys'][0]} | {r['clicks']} | {r['impressions']} | {r['ctr']:.3f} | {r['position']:.1f}")
+    except Exception as e:
+        print(f"\n=== Search Console Error ===\n  {e}")
+
+
+if __name__ == "__main__":
+    main()

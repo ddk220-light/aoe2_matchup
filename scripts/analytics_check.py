@@ -36,6 +36,7 @@ CONFIG_DIR = Path.home() / ".config" / "aoe2matchup"
 CLIENT_FILE = CONFIG_DIR / "google-oauth-client.json"
 TOKEN_FILE = CONFIG_DIR / "google-oauth-token.json"
 BING_KEY_FILE = CONFIG_DIR / "bing-api-key.txt"
+IG_CONFIG_FILE = CONFIG_DIR / "instagram-api.json"
 SCOPES = [
     "https://www.googleapis.com/auth/analytics.readonly",
     "https://www.googleapis.com/auth/webmasters.readonly",
@@ -258,6 +259,13 @@ def main():
         except Exception as e:
             print(f"\n=== Bing Webmaster Error ===\n  {e}")
 
+    # Instagram Graph API (optional — runs automatically if instagram-api.json exists)
+    if IG_CONFIG_FILE.exists():
+        try:
+            run_instagram_report(limit=25)
+        except Exception as e:
+            print(f"\n=== Instagram Graph API Error ===\n  {e}")
+
 
 def _parse_bing_date(raw: str) -> dt.date | None:
     m = re.search(r"/Date\((\d+)", raw or "")
@@ -314,6 +322,97 @@ def run_bing_report(days: int = 30):
 
     agg("GetQueryStats", "Top Queries", 15)
     agg("GetPageStats", "Top Pages", 15)
+
+
+def run_instagram_report(limit: int = 25):
+    raw = IG_CONFIG_FILE.read_text().strip()
+    if not raw:
+        return
+    try:
+        cfg = json.loads(raw)
+        tok = cfg["access_token"].strip()
+        ig_id = cfg.get("ig_user_id", "17841417955117358")
+    except json.JSONDecodeError:
+        tok = raw
+        ig_id = "17841417955117358"
+
+    host = "https://graph.instagram.com" if tok.startswith("IG") else "https://graph.facebook.com"
+    ver = "v21.0"
+
+    def ig_get(path: str, **params):
+        q = urllib.parse.urlencode({**params, "access_token": tok})
+        url = f"{host}/{ver}/{path.lstrip('/')}?{q}"
+        try:
+            with urllib.request.urlopen(url, timeout=15) as r:
+                return 200, json.loads(r.read().decode("utf-8"))
+        except urllib.error.HTTPError as e:
+            return e.code, json.loads(e.read().decode("utf-8"))
+
+    target = "me" if tok.startswith("IG") else ig_id
+    code, prof = ig_get(target, fields="id,username,followers_count,media_count,website")
+    if code != 200:
+        print("\n=== Instagram Graph API ===\n  Profile error:", prof.get("error", {}).get("message", prof))
+        return
+    uid = prof.get("id", ig_id)
+    print(f"\n=== Instagram (@{prof.get('username')}) ===")
+    print(f"followers={prof.get('followers_count')} | media={prof.get('media_count')} | website={prof.get('website')}")
+
+    # Check if instagram_manage_insights is granted
+    _, perms = ig_get("me/permissions")
+    granted = {p["permission"] for p in perms.get("data", []) if p.get("status") == "granted"}
+    has_insights = "instagram_manage_insights" in granted or "instagram_business_manage_insights" in granted
+
+    cm, media = ig_get(
+        f"{uid}/media",
+        fields="id,caption,media_type,media_product_type,timestamp,permalink,like_count,comments_count",
+        limit=limit,
+    )
+    items = media.get("data", []) if cm == 200 else []
+    if not items:
+        print("  (no media returned)")
+        return
+
+    rows = []
+    for it in items:
+        rec = {
+            "date": (it.get("timestamp") or "")[:10],
+            "likes": it.get("like_count", 0),
+            "cmts": it.get("comments_count", 0),
+            "views": None,
+            "reach": None,
+            "shares": None,
+            "saved": None,
+            "avg_s": None,
+            "cap": (it.get("caption") or "").splitlines()[0][:55],
+        }
+        if has_insights:
+            ci, ins = ig_get(
+                f"{it['id']}/insights",
+                metric="views,reach,saved,shares,ig_reels_avg_watch_time",
+            )
+            if ci != 200:
+                ci, ins = ig_get(f"{it['id']}/insights", metric="views,reach,saved,shares")
+            if ci == 200:
+                imap = {x["name"]: x["values"][0]["value"] for x in ins.get("data", []) if x.get("values")}
+                rec["views"] = imap.get("views")
+                rec["reach"] = imap.get("reach")
+                rec["shares"] = imap.get("shares")
+                rec["saved"] = imap.get("saved")
+                if imap.get("ig_reels_avg_watch_time") is not None:
+                    rec["avg_s"] = round(imap["ig_reels_avg_watch_time"] / 1000.0, 1)
+        rows.append(rec)
+
+    sort_key = (lambda r: (r["views"] or 0, r["likes"])) if has_insights else (lambda r: r["likes"])
+    rows.sort(key=sort_key, reverse=True)
+    if has_insights:
+        print("date       | views  | reach  | likes | cmts | sh | sv | avg_s | caption")
+        for r in rows[:15]:
+            print(f"{r['date']} | {str(r['views'] or 0):>6s} | {str(r['reach'] or 0):>6s} | {r['likes']:5d} | {r['cmts']:4d} | {str(r['shares'] or 0):>2s} | {str(r['saved'] or 0):>2s} | {str(r['avg_s'] or '-'):>5s} | {r['cap']}")
+    else:
+        print("  (Note: add 'instagram_manage_insights' permission to unlock views/reach/shares/saves/watch time)")
+        print("date       | likes | cmts | caption")
+        for r in rows[:15]:
+            print(f"{r['date']} | {r['likes']:5d} | {r['cmts']:4d} | {r['cap']}")
 
 
 if __name__ == "__main__":

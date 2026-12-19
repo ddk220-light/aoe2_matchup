@@ -35,30 +35,45 @@ from google.analytics.data_v1beta.types import (
 CONFIG_DIR = Path.home() / ".config" / "aoe2matchup"
 CLIENT_FILE = CONFIG_DIR / "google-oauth-client.json"
 TOKEN_FILE = CONFIG_DIR / "google-oauth-token.json"
+YOUTUBE_TOKEN_FILE = CONFIG_DIR / "youtube-oauth-token.json"
 BING_KEY_FILE = CONFIG_DIR / "bing-api-key.txt"
 IG_CONFIG_FILE = CONFIG_DIR / "instagram-api.json"
 SCOPES = [
     "https://www.googleapis.com/auth/analytics.readonly",
     "https://www.googleapis.com/auth/webmasters.readonly",
 ]
+YOUTUBE_SCOPES = [
+    "https://www.googleapis.com/auth/youtube.readonly",
+    "https://www.googleapis.com/auth/yt-analytics.readonly",
+]
 
 
-def get_credentials() -> Credentials:
+def _load_or_auth(token_file: Path, scopes: list[str]) -> Credentials:
     creds = None
-    if TOKEN_FILE.exists():
-        creds = Credentials.from_authorized_user_file(str(TOKEN_FILE), SCOPES)
+    if token_file.exists():
+        saved_scopes = set(json.loads(token_file.read_text()).get("scopes") or [])
+        if set(scopes).issubset(saved_scopes):
+            creds = Credentials.from_authorized_user_file(str(token_file), scopes)
     if not creds or not creds.valid:
         if creds and creds.expired and creds.refresh_token:
             creds.refresh(Request())
         else:
             if not CLIENT_FILE.exists():
                 sys.exit(f"Missing OAuth client file: {CLIENT_FILE}")
-            flow = InstalledAppFlow.from_client_secrets_file(str(CLIENT_FILE), SCOPES)
+            flow = InstalledAppFlow.from_client_secrets_file(str(CLIENT_FILE), scopes)
             creds = flow.run_local_server(port=0, open_browser=True, prompt="consent")
         CONFIG_DIR.mkdir(parents=True, exist_ok=True)
-        TOKEN_FILE.write_text(creds.to_json())
-        TOKEN_FILE.chmod(0o600)
+        token_file.write_text(creds.to_json())
+        token_file.chmod(0o600)
     return creds
+
+
+def get_credentials() -> Credentials:
+    return _load_or_auth(TOKEN_FILE, SCOPES)
+
+
+def get_youtube_credentials() -> Credentials:
+    return _load_or_auth(YOUTUBE_TOKEN_FILE, YOUTUBE_SCOPES)
 
 
 def discover_ga4_property(creds: Credentials) -> tuple[str, str]:
@@ -266,6 +281,13 @@ def main():
         except Exception as e:
             print(f"\n=== Instagram Graph API Error ===\n  {e}")
 
+    # YouTube Data API v3 (separate Brand Account token so @aoe2matchup works cleanly)
+    if YOUTUBE_TOKEN_FILE.exists():
+        try:
+            run_youtube_report(get_youtube_credentials(), limit=25)
+        except Exception as e:
+            print(f"\n=== YouTube API Error ===\n  {e}")
+
 
 def _parse_bing_date(raw: str) -> dt.date | None:
     m = re.search(r"/Date\((\d+)", raw or "")
@@ -413,6 +435,71 @@ def run_instagram_report(limit: int = 25):
         print("date       | likes | cmts | caption")
         for r in rows[:15]:
             print(f"{r['date']} | {r['likes']:5d} | {r['cmts']:4d} | {r['cap']}")
+
+
+def _parse_iso_duration_sec(dur: str) -> int:
+    m = re.match(r"PT(?:(\d+)H)?(?:(\d+)M)?(?:(\d+)S)?", dur or "")
+    if not m:
+        return 0
+    return int(m.group(1) or 0) * 3600 + int(m.group(2) or 0) * 60 + int(m.group(3) or 0)
+
+
+def run_youtube_report(creds: Credentials, limit: int = 25):
+    yt = build("youtube", "v3", credentials=creds)
+    ch_resp = yt.channels().list(part="snippet,contentDetails,statistics", mine=True).execute()
+    items = ch_resp.get("items", [])
+    if not items:
+        print("\n=== YouTube ===\n  No channel found for authenticated account.")
+        return
+    ch = next((c for c in items if "aoe2" in c["snippet"].get("title", "").lower()), items[0])
+    uploads_pl = ch["contentDetails"]["relatedPlaylists"]["uploads"]
+    st = ch["statistics"]
+    print(f"\n=== YouTube (@{ch['snippet'].get('customUrl', ch['snippet']['title'])}) ===")
+    print(f"subs={st.get('subscriberCount')} | views={st.get('viewCount')} | videos={st.get('videoCount')}")
+
+    vid_ids = []
+    page_token = None
+    while len(vid_ids) < 400:
+        pl = yt.playlistItems().list(
+            part="contentDetails", playlistId=uploads_pl, maxResults=50, pageToken=page_token
+        ).execute()
+        vid_ids.extend(it["contentDetails"]["videoId"] for it in pl.get("items", []))
+        page_token = pl.get("nextPageToken")
+        if not page_token:
+            break
+
+    videos = []
+    for i in range(0, len(vid_ids), 50):
+        chunk = vid_ids[i:i + 50]
+        vr = yt.videos().list(part="snippet,contentDetails,statistics,status", id=",".join(chunk)).execute()
+        for v in vr.get("items", []):
+            if v.get("status", {}).get("privacyStatus") != "public":
+                continue
+            dur_s = _parse_iso_duration_sec(v["contentDetails"].get("duration", ""))
+            v_st = v.get("statistics", {})
+            videos.append({
+                "id": v["id"],
+                "date": v["snippet"]["publishedAt"][:10],
+                "title": v["snippet"]["title"],
+                "views": int(v_st.get("viewCount", 0)),
+                "likes": int(v_st.get("likeCount", 0)),
+                "cmts": int(v_st.get("commentCount", 0)),
+                "dur_s": dur_s,
+                "is_short": dur_s <= 65 or "#shorts" in v["snippet"]["title"].lower(),
+            })
+
+    shorts = sorted([v for v in videos if v["is_short"]], key=lambda x: x["views"], reverse=True)
+    longform = sorted([v for v in videos if not v["is_short"]], key=lambda x: x["views"], reverse=True)
+
+    print(f"\n=== Top {min(limit, len(shorts))} Public YouTube Shorts (of {len(shorts)}) ===")
+    print("date       | views  | likes | dur | id          | title")
+    for v in shorts[:limit]:
+        print(f"{v['date']} | {v['views']:6d} | {v['likes']:5d} | {v['dur_s']:2d}s | {v['id']} | {v['title'][:58]}")
+
+    print(f"\n=== Top 10 Public YouTube Long-Form Videos (of {len(longform)}) ===")
+    print("date       | views  | likes | dur  | id          | title")
+    for v in longform[:10]:
+        print(f"{v['date']} | {v['views']:6d} | {v['likes']:5d} | {v['dur_s']:3d}s | {v['id']} | {v['title'][:58]}")
 
 
 if __name__ == "__main__":

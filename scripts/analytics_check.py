@@ -7,9 +7,13 @@ Usage:
 from __future__ import annotations
 
 import argparse
+from collections import defaultdict
 import datetime as dt
 import json
+import re
 import sys
+import urllib.parse
+import urllib.request
 from pathlib import Path
 
 from google.auth.transport.requests import Request
@@ -31,6 +35,7 @@ from google.analytics.data_v1beta.types import (
 CONFIG_DIR = Path.home() / ".config" / "aoe2matchup"
 CLIENT_FILE = CONFIG_DIR / "google-oauth-client.json"
 TOKEN_FILE = CONFIG_DIR / "google-oauth-token.json"
+BING_KEY_FILE = CONFIG_DIR / "bing-api-key.txt"
 SCOPES = [
     "https://www.googleapis.com/auth/analytics.readonly",
     "https://www.googleapis.com/auth/webmasters.readonly",
@@ -245,6 +250,70 @@ def main():
             print(f"{r['keys'][0]} | {r['clicks']} | {r['impressions']} | {r['ctr']:.3f} | {r['position']:.1f}")
     except Exception as e:
         print(f"\n=== Search Console Error ===\n  {e}")
+
+    # Bing Webmaster Tools API (optional — runs automatically if bing-api-key.txt exists)
+    if BING_KEY_FILE.exists():
+        try:
+            run_bing_report(args.days)
+        except Exception as e:
+            print(f"\n=== Bing Webmaster Error ===\n  {e}")
+
+
+def _parse_bing_date(raw: str) -> dt.date | None:
+    m = re.search(r"/Date\((\d+)", raw or "")
+    if not m:
+        return None
+    return dt.datetime.fromtimestamp(int(m.group(1)) / 1000, tz=dt.timezone.utc).date()
+
+
+def run_bing_report(days: int = 30):
+    key = BING_KEY_FILE.read_text().strip()
+    if not key:
+        return
+
+    def bing(method: str, **params):
+        q = urllib.parse.urlencode({"apikey": key, **params})
+        url = f"https://ssl.bing.com/webmaster/api.svc/json/{method}?{q}"
+        with urllib.request.urlopen(url, timeout=15) as r:
+            return json.loads(r.read().decode("utf-8")).get("d", [])
+
+    sites = bing("GetUserSites")
+    target = next((s["Url"] for s in sites if "aoe2matchup" in s.get("Url", "").lower()), None)
+    if not target:
+        print("\n=== Bing Webmaster ===\n  No aoe2matchup site found:", [s.get("Url") for s in sites])
+        return
+
+    cutoff = dt.date.today() - dt.timedelta(days=days)
+    traffic = [r for r in bing("GetRankAndTrafficStats", siteUrl=target)
+               if (d := _parse_bing_date(r.get("Date"))) and d >= cutoff]
+    tot_clicks = sum(r.get("Clicks", 0) for r in traffic)
+    tot_impr = sum(r.get("Impressions", 0) for r in traffic)
+    ctr = (tot_clicks / tot_impr * 100) if tot_impr else 0.0
+    print(f"\n=== Bing Webmaster Totals ({target}, last {days}d) ===")
+    print(f"clicks={tot_clicks} | impressions={tot_impr} | ctr={ctr:.2f}% | days_with_data={len(traffic)}")
+
+    def agg(method: str, label: str, limit: int = 15):
+        by_key = defaultdict(lambda: [0, 0, 0.0])  # clicks, impr, weighted_pos
+        for r in bing(method, siteUrl=target):
+            d = _parse_bing_date(r.get("Date"))
+            if not d or d < cutoff:
+                continue
+            k = r.get("Query", "")
+            impr = r.get("Impressions", 0)
+            by_key[k][0] += r.get("Clicks", 0)
+            by_key[k][1] += impr
+            pos = r.get("AvgImpressionPosition", 0)
+            if pos and pos > 0:
+                by_key[k][2] += pos * max(impr, 1)
+        ranked = sorted(by_key.items(), key=lambda kv: (kv[1][0], kv[1][1]), reverse=True)[:limit]
+        print(f"\n=== Bing Webmaster {label} (last {days}d) ===")
+        for k, (c, i, wp) in ranked:
+            avg_p = (wp / i) if i else 0.0
+            r_ctr = (c / i * 100) if i else 0.0
+            print(f"{k:48s} | clicks={c:3d} | impr={i:4d} | ctr={r_ctr:4.1f}% | pos={avg_p:.1f}")
+
+    agg("GetQueryStats", "Top Queries", 15)
+    agg("GetPageStats", "Top Pages", 15)
 
 
 if __name__ == "__main__":

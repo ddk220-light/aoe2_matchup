@@ -16,13 +16,39 @@ const structured=[...pages.empty_patch_frame.structured.map(x=>JSON.parse(x)).fi
 const frame=pages.patch_units[path]?.frame??frameFor(pages.empty_patch_frame,title,description,canonical,structured);
 Astro.response.headers.set('Cache-Control','public, max-age=0, must-revalidate');
 Astro.response.headers.set('Vercel-CDN-Cache-Control','public, s-maxage=86400');
-const field=s=>s.replaceAll('base_','').replaceAll('_',' ');
+const STAT_LABELS: Record<string, string> = {
+  cost_food: 'Food cost',
+  cost_wood: 'Wood cost',
+  cost_gold: 'Gold cost',
+  cost_stone: 'Stone cost',
+  hp: 'HP',
+  attack: 'Attack',
+  melee_armor: 'Melee armor',
+  pierce_armor: 'Pierce armor',
+  reload_time: 'Reload time',
+  speed: 'Speed',
+  range: 'Range',
+  train_time: 'Train time',
+  line_of_sight: 'Line of sight',
+};
+const field = (s: string) => {
+  const k = (s || '').replace(/^base_/, '');
+  const lower = k.toLowerCase();
+  if (STAT_LABELS[lower]) return STAT_LABELS[lower];
+  if (lower.startsWith('bonus vs ')) return 'Bonus vs ' + k.slice(9);
+  return k.replaceAll('_', ' ').replace(/^\w/, c => c.toUpperCase());
+};
+const fmtVal = (v: unknown) => {
+  if (v == null) return '—';
+  const n = Number(v);
+  return Number.isFinite(n) ? (Number.isInteger(n) ? String(n) : String(n)) : String(v);
+};
 ---
 <BaseLayout page={frame}>
  <div class="pu-wrap"><a class="back" href="/patches">← All patches</a><h1>{civ} {p.unit_title}</h1><div class="pu-sub">{patch.title} · {patch.release_date}</div>
- <div class="pu-sec"><h3>Stat changes</h3>{p.stat_changes.length?<div class="table-scroll scroll-x"><table class="pu"><tr><th>Field</th><th>Before</th><th>After</th></tr>{p.stat_changes.map(s=><tr><td>{field(s.field)}</td><td>{s.old_value}</td><td class={Number(s.new_value||0)>Number(s.old_value||0)?'up':'down'}>{s.new_value}{s.note&&<> <em>({s.note})</em></>}</td></tr>)}</table></div>:<p>No direct stat changes recorded.</p>}</div>
+ <div class="pu-sec"><h3>Stat changes</h3>{p.stat_changes.length?<div class="table-scroll scroll-x"><table class="pu"><tr><th>Field</th><th>Before</th><th>After</th></tr>{p.stat_changes.map(s=><tr><td>{field(s.field)}</td><td>{fmtVal(s.old_value)}</td><td class={Number(s.new_value||0)>Number(s.old_value||0)?'up':'down'}>{fmtVal(s.new_value)}{s.note&&<> <em>({s.note})</em></>}</td></tr>)}</table></div>:<p>No direct stat changes recorded.</p>}</div>
  <div class="pu-sec"><h3>Ranking move</h3>{p.ranking.length?<div class="table-scroll scroll-x"><table class="pu"><tr><th>Score</th><th>Before</th><th>After</th><th>Rank</th></tr>{p.ranking.map(r=><tr><td>{r.score_type.replaceAll('_',' ')}</td><td>{r.old_score}</td><td class={Number(r.new_score||0)>=Number(r.old_score||0)?'up':'down'}>{r.new_score}</td><td>#{r.old_rank} → #{r.new_rank}</td></tr>)}</table></div>:<p>Ranking unchanged.</p>}</div>
  {[['Now beats',p.now_beats],['Now loses to',p.now_loses],['Shifted margins',p.shifted]].filter(([,items])=>items.length).map(([label,items])=><div class="pu-sec"><h3>{label}</h3><div class="table-scroll scroll-x"><table class="pu mlist"><tr><th>Opponent</th><th>Scale</th><th>Score</th><th>Swing</th><th></th></tr>{items.map(m=><tr><td data-label="Opponent">{m.opp}</td><td data-label="Scale">{m.scale}</td><td data-label="Score">{m.old_score} → {m.new_score}</td><td data-label="Swing" class={'swing '+(m.swing>=0?'up':'down')}>{m._swing_text}</td><td data-label="Fight"><a href={m.link}>▶ View fight</a></td></tr>)}</table></div></div>)}
- {p.timeline.length>1&&<div class="pu-sec"><h3>Timeline</h3><div class="table-scroll scroll-x"><table class="pu"><tr><th>Patch</th><th>Field</th><th>Change</th></tr>{p.timeline.map(t=><tr><td>{t.build_number}</td><td>{field(t.field)}</td><td>{t.old_value} → {t.new_value}</td></tr>)}</table></div></div>}
+ {p.timeline.length>1&&<div class="pu-sec"><h3>Timeline</h3><div class="table-scroll scroll-x"><table class="pu"><tr><th>Patch</th><th>Field</th><th>Change</th></tr>{p.timeline.map(t=><tr><td>{t.build_number}</td><td>{field(t.field)}</td><td>{fmtVal(t.old_value)} → {fmtVal(t.new_value)}</td></tr>)}</table></div></div>}
  </div>
 </BaseLayout>

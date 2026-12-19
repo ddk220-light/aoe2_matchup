@@ -62,9 +62,32 @@
 .patch-summary { max-width: none; }
 .patch-summary p { margin: 0.45rem 0; line-height: 1.55; }
 .patch-summary ul { margin: 0.4rem 0 0.5rem 1.2rem; }
+.patch-summary li { margin: 0.3rem 0; line-height: 1.5; }
+.patch-summary a {
+  color: var(--link-data);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  text-decoration-color: rgba(83, 219, 221, 0.4);
+}
+.patch-summary a:hover { color: var(--gold-light); }
+.patch-summary code {
+  font-family: var(--font-mono, monospace);
+  font-size: 0.84em;
+  background: rgba(255, 255, 255, 0.06);
+  padding: 1px 5px;
+  border-radius: 3px;
+}
 .patch-summary h2 { font-size: 1.05rem; margin: 1.1rem 0 0.25rem; color: var(--gold-light); }
 .patch-summary h3 { font-size: 0.96rem; margin: 0.85rem 0 0.25rem; color: var(--text); }
 .patch-summary h4 { font-size: 0.9rem; margin: 0.65rem 0 0.15rem; color: var(--text-muted); }
+
+@media (min-width: 960px) {
+  .patch-side-sticky {
+    position: sticky;
+    top: calc(var(--nav-h, 58px) + 16px);
+    align-self: start;
+  }
+}
 
 .unit-acc {
   border: 1px solid var(--border);

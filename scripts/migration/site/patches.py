@@ -13,11 +13,60 @@ from urllib.parse import urlencode
 from .sources import PATCHES_DB_PATH, REF_DB_PATH, UNIT_LINES, connect_readonly
 
 
+_STAT_LABELS = {
+    "cost_food": "Food cost",
+    "cost_wood": "Wood cost",
+    "cost_gold": "Gold cost",
+    "cost_stone": "Stone cost",
+    "hp": "HP",
+    "attack": "Attack",
+    "melee_armor": "Melee armor",
+    "pierce_armor": "Pierce armor",
+    "reload_time": "Reload time",
+    "speed": "Speed",
+    "range": "Range",
+    "train_time": "Train time",
+    "line_of_sight": "Line of sight",
+    "accuracy": "Accuracy",
+    "frame_delay": "Frame delay",
+}
+
+
+def format_stat_field(field):
+    """Human-readable label for a patch_unit_changes field name."""
+    raw = (field or "").strip()
+    key = raw.lower()
+    if key.startswith("base_"):
+        key = key[5:]
+    if key in _STAT_LABELS:
+        return _STAT_LABELS[key]
+    if key.startswith("bonus vs "):
+        return "Bonus vs " + raw[9:]
+    return raw.replace("base_", "").replace("_", " ").capitalize()
+
+
+def format_stat_value(value):
+    """Strip redundant trailing .0 from numeric stat values."""
+    if value is None:
+        return "—"
+    try:
+        num = float(value)
+        if num.is_integer():
+            return str(int(num))
+        return f"{num:g}"
+    except (TypeError, ValueError):
+        return str(value)
+
+
 def _format_inline(text):
-    """**bold** + [text](url) on an already-escaped string."""
+    """**bold**, *italic*, `code`, and [text](url) (external + internal) on an escaped string."""
     text = _re.sub(r"\*\*(.+?)\*\*", r"<strong>\1</strong>", text)
+    text = _re.sub(r"(?<!\*)\*(?!\*)(.+?)(?<!\*)\*(?!\*)", r"<em>\1</em>", text)
+    text = _re.sub(r"`([^`]+)`", r"<code>\1</code>", text)
     text = _re.sub(r"\[([^\]]+)\]\((https?://[^\s)]+)\)",
                    r'<a href="\2" target="_blank" rel="noopener">\1</a>', text)
+    text = _re.sub(r"\[([^\]]+)\]\((/[^\s)]*)\)",
+                   r'<a href="\2">\1</a>', text)
     return text
 
 
@@ -218,7 +267,7 @@ def _patch_unit_tables(conn, pid, build):
         "SELECT civ_name, unit_slug, field, old_value, new_value "
         "FROM patch_unit_changes WHERE patch_id=? ORDER BY field", (pid,)):
         stat_by_unit[(r["civ_name"], r["unit_slug"])].append(
-            f"{r['field']} {r['old_value']} → {r['new_value']}")
+            f"{format_stat_field(r['field'])} {format_stat_value(r['old_value'])} → {format_stat_value(r['new_value'])}")
 
     rows_by_unit = defaultdict(list)
     for m in conn.execute(

@@ -3,6 +3,7 @@ import json
 import re
 
 from scripts.migration.site import pages as site_pages
+from scripts.migration.site.civ_seo import all_civ_seo_verdict_pairs
 from scripts.migration.site.data import (
     all_landing_verdicts, load_unit_for_landing, matchup_seed_pairs, popular_matchup_links, unique_units_list
 )
@@ -43,6 +44,7 @@ def export_pages(root):
     for _label, url in popular_matchup_links():
         _, _, ca, ua, cb, ub = url.split('/')
         verdict_pairs.append((ca, ua, cb, ub))
+    verdict_pairs.extend(all_civ_seo_verdict_pairs())
     result['landing_verdicts'] = all_landing_verdicts(verdict_pairs)
     # Apply the already-existing post-render wrapper at build time, so notes work without JS.
     def wrap(value):

@@ -235,3 +235,248 @@
   .civ-page .unit-image { width: 36px; height: 36px; }
   .civ-page .picker-head .civ-filter { width: 100%; }
 }
+
+/* ---------- Top Ranked Units strip (hero) ---------- */
+.civ-page .civ-top-ranks {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+  margin-top: 14px;
+}
+.civ-page .civ-top-ranks-label {
+  font-size: 0.72rem;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--text-dim);
+  flex: none;
+}
+.civ-page .civ-rank-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 8px;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.civ-page .civ-rank-chip {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 6px;
+  padding: 4px 10px;
+  background: rgba(15, 17, 25, 0.78);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  font-size: 0.82rem;
+  line-height: 1.35;
+  color: var(--text);
+  text-decoration: none;
+  font-variant-numeric: tabular-nums;
+}
+.civ-page .civ-rank-chip:hover {
+  border-color: var(--gold);
+  background: rgba(205, 163, 81, 0.12);
+}
+.civ-page .civ-rank-pos {
+  font-weight: 700;
+  color: var(--gold-light);
+}
+.civ-page .civ-rank-total {
+  font-weight: 400;
+  font-size: 0.74rem;
+  color: var(--text-dim);
+}
+.civ-page .civ-rank-unit {
+  color: var(--text);
+  font-weight: 500;
+}
+.civ-page .civ-rank-score {
+  font-size: 0.75rem;
+  color: var(--text-dim);
+}
+
+/* ---------- Top Matchups & Counters section ---------- */
+.civ-page .civ-matchups {
+  margin-top: 34px;
+  padding-top: 24px;
+  border-top: 1px solid var(--border);
+}
+.civ-page .civ-matchups-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px 20px;
+  margin-bottom: 14px;
+}
+.civ-page .civ-matchups-head h2 {
+  font-family: var(--font-heading);
+  font-weight: 700;
+  font-size: 1.5rem;
+  line-height: 1.2;
+  color: var(--gold-light);
+  margin: 0;
+}
+.civ-page .civ-matchups-subtitle {
+  margin: 4px 0 0;
+  font-size: var(--fs-sm);
+  color: var(--text-muted);
+}
+.civ-page .civ-matchups-advisor {
+  font-size: var(--fs-sm);
+  font-weight: 500;
+  color: var(--link-data);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  white-space: nowrap;
+}
+.civ-page .civ-matchups-advisor:hover {
+  color: var(--gold-light);
+}
+.civ-page .civ-matchups-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 20px;
+  align-items: stretch;
+}
+.civ-page .civ-matchups-col {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  padding: 14px 18px 14px;
+}
+.civ-page .civ-matchups-col h3 {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  font-family: var(--font-heading);
+  font-size: 1.05rem;
+  font-weight: 700;
+  color: var(--gold-light);
+  margin: 0 0 8px;
+  padding-bottom: 8px;
+  border-bottom: 1px solid var(--border);
+}
+.civ-page .civ-matchups-col h3::before {
+  content: "";
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  flex: none;
+}
+.civ-page .civ-matchups-col.is-favorable h3::before {
+  background: var(--strong);
+}
+.civ-page .civ-matchups-col.is-counters h3::before {
+  background: var(--weak);
+}
+.civ-page .civ-matchup-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.civ-page .civ-matchup-list li {
+  border-bottom: 1px solid var(--border-light);
+}
+.civ-page .civ-matchup-list li:last-child {
+  border-bottom: 0;
+}
+.civ-page .civ-matchup-row {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px 14px;
+  padding: 9px 4px;
+  color: var(--text);
+  text-decoration: none;
+  font-size: 0.9rem;
+  line-height: 1.4;
+}
+.civ-page .civ-matchup-row:hover {
+  background: rgba(205, 163, 81, 0.08);
+}
+.civ-page .civ-matchup-row:hover .civ-matchup-opp {
+  color: var(--gold-light);
+}
+.civ-page .civ-matchup-pair {
+  min-width: 0;
+}
+.civ-page .civ-matchup-pair strong {
+  font-weight: 600;
+  color: var(--text);
+}
+.civ-page .civ-matchup-vs {
+  color: var(--text-dim);
+  margin: 0 5px;
+  font-size: 0.82rem;
+}
+.civ-page .civ-matchup-opp {
+  color: var(--link-data);
+}
+.civ-page .civ-matchup-cost {
+  flex: none;
+  font-size: 0.78rem;
+  color: var(--text-dim);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.civ-page .civ-civ-summary {
+  margin: auto 0 0;
+  padding-top: 10px;
+  border-top: 1px solid var(--border);
+  font-size: var(--fs-sm);
+  line-height: 1.5;
+  color: var(--text-muted);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 6px;
+}
+.civ-page .civ-civ-summary-label {
+  color: var(--text-dim);
+  margin-right: 2px;
+}
+.civ-page .civ-civ-summary a {
+  color: var(--link-data);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  font-weight: 500;
+}
+.civ-page .civ-civ-summary a:hover {
+  color: var(--gold-light);
+}
+.civ-page .civ-civ-sep {
+  color: var(--text-dim);
+}
+
+@media (max-width: 768px) {
+  .civ-page .civ-matchups-grid {
+    grid-template-columns: 1fr;
+    gap: 14px;
+  }
+}
+@media (max-width: 600px) {
+  .civ-page .civ-top-ranks {
+    gap: 6px;
+  }
+  .civ-page .civ-rank-chip {
+    font-size: 0.78rem;
+    padding: 4px 8px;
+  }
+  .civ-page .civ-matchups {
+    margin-top: 26px;
+    padding-top: 18px;
+  }
+  .civ-page .civ-matchups-col {
+    padding: 12px 14px;
+  }
+  .civ-page .civ-matchup-row {
+    flex-direction: column;
+    gap: 2px;
+    padding: 8px 2px;
+  }
+}

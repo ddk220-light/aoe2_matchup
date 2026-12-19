@@ -6,6 +6,7 @@ grouped with the existing service. No scoring, mechanics or public JSON is chang
 import json
 
 from scripts.migration.site import pages as site_pages
+from scripts.migration.site.civ_seo import civ_seo_insights
 from scripts.migration.site.content import LINE_NAMES, TIERS
 from scripts.migration.site.sources import grouped_units
 
@@ -28,7 +29,8 @@ def export_pages(root, exports, data, media, catalog):
     roster = []
     for item in overview:
         slug = item['slug']
-        head = site_pages.civilization_head(item)
+        insights = civ_seo_insights(item['name'])
+        head = site_pages.civilization_head(item, seo_insights=insights)
         analysis = json.loads((folder / (slug + '.json')).read_text())
         emblem = item['emblem_url'] or \
             'https://backend.cdn.aoe2companion.com/public/aoe2/de/civilizations/' + slug + '.png'
@@ -41,12 +43,15 @@ def export_pages(root, exports, data, media, catalog):
                 unit['media'] = image(sprite['url'] if sprite else icon) if sprite or icon else None
                 unit['sprite'] = bool(sprite)
                 unit['animation_url'] = catalog['anims'].get(name)
-        pages[slug] = {
+        page_entry = {
             'name': item['name'], 'slug': slug, 'emblem': image(emblem),
             'strategy': analysis['strategic_description'], 'groups': groups,
             'title': head['title'], 'meta': head['meta'], 'links': head['links'],
             'structured': head['structured'],
         }
+        if insights is not None:
+            page_entry['seo_insights'] = insights
+        pages[slug] = page_entry
         roster.append({'name': item['name'], 'slug': slug, 'emblem': image(emblem)})
     frame = site_pages.civilizations_frame()
     return {'pages': pages, 'roster': roster, 'frame': frame,

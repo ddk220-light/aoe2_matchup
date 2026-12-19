@@ -20,6 +20,22 @@ const page = civ ? {...frame, ...civ} : frame;
           <div class="civilization-introduction">
             <h1>{civ.name}</h1>
             <p class="civilization-strategy">{civ.strategy}</p>
+            {civ.seo_insights && civ.seo_insights.top_ranked_units.length > 0 && (
+              <div class="civ-top-ranks" aria-label="Top ranked units">
+                <span class="civ-top-ranks-label">Top ranked</span>
+                <ul class="civ-rank-chips">
+                  {civ.seo_insights.top_ranked_units.map(item => (
+                    <li>
+                      <a class="civ-rank-chip" href={item.unit_line_url} title={`${item.unit_name} — #${item.line_rank} of ${item.line_total} in ${item.line_label} (score ${item.score.toFixed(1)})`}>
+                        <span class="civ-rank-pos">#{item.line_rank}<span class="civ-rank-total">/{item.line_total}</span></span>
+                        <span class="civ-rank-unit">{item.unit_name}</span>
+                        <span class="civ-rank-score">{item.score.toFixed(1)}</span>
+                      </a>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            )}
             <div class="civilization-external-links">
               <a href="/matchup-advisor">Plan a matchup with the advisor</a>
               <a href={`https://aoe2techtree.net/#${encodeURIComponent(civ.name)}`} target="_blank" rel="nofollow noopener">Tech tree</a>
@@ -43,6 +59,73 @@ const page = civ ? {...frame, ...civ} : frame;
             </div>
           </section>)}
         </div>
+        {civ.seo_insights && (civ.seo_insights.favorable_matchups.length > 0 || civ.seo_insights.hard_counters.length > 0) && (
+          <section class="civ-matchups" aria-labelledby="civ-matchups-heading">
+            <div class="civ-matchups-head">
+              <div>
+                <h2 id="civ-matchups-heading">Top matchups &amp; counters</h2>
+                <p class="civ-matchups-subtitle">Equal-resource Imperial Age simulations against top-ranked opponents.</p>
+              </div>
+              <a class="civ-matchups-advisor" href="/matchup-advisor">Open full civ matchup in Advisor →</a>
+            </div>
+            <div class="civ-matchups-grid">
+              {civ.seo_insights.favorable_matchups.length > 0 && (
+                <div class="civ-matchups-col is-favorable">
+                  <h3>Top matchups</h3>
+                  <ul class="civ-matchup-list">
+                    {civ.seo_insights.favorable_matchups.map(m => (
+                      <li>
+                        <a class="civ-matchup-row" href={m.url}>
+                          <span class="civ-matchup-pair">
+                            <strong>{m.own_unit}</strong>
+                            <span class="civ-matchup-vs">vs</span>
+                            <span class="civ-matchup-opp">{m.opp_civ} {m.opp_unit}</span>
+                          </span>
+                          <span class="civ-matchup-cost">Equal cost {m.count_a}v{m.count_b}</span>
+                        </a>
+                      </li>
+                    ))}
+                  </ul>
+                  {civ.seo_insights.best_civs.length > 0 && (
+                    <p class="civ-civ-summary">
+                      <span class="civ-civ-summary-label">Strong against civs:</span>
+                      {civ.seo_insights.best_civs.map((opp, index) => (
+                        <>{index > 0 && <span class="civ-civ-sep" aria-hidden="true">·</span>}<a href={opp.url} data-civ-link>{opp.name}</a></>
+                      ))}
+                    </p>
+                  )}
+                </div>
+              )}
+              {civ.seo_insights.hard_counters.length > 0 && (
+                <div class="civ-matchups-col is-counters">
+                  <h3>Hard counters</h3>
+                  <ul class="civ-matchup-list">
+                    {civ.seo_insights.hard_counters.map(m => (
+                      <li>
+                        <a class="civ-matchup-row" href={m.url}>
+                          <span class="civ-matchup-pair">
+                            <strong>{m.own_unit}</strong>
+                            <span class="civ-matchup-vs">vs</span>
+                            <span class="civ-matchup-opp">{m.opp_civ} {m.opp_unit}</span>
+                          </span>
+                          <span class="civ-matchup-cost">Equal cost {m.count_a}v{m.count_b}</span>
+                        </a>
+                      </li>
+                    ))}
+                  </ul>
+                  {civ.seo_insights.tough_civs.length > 0 && (
+                    <p class="civ-civ-summary">
+                      <span class="civ-civ-summary-label">Tough civ matchups:</span>
+                      {civ.seo_insights.tough_civs.map((opp, index) => (
+                        <>{index > 0 && <span class="civ-civ-sep" aria-hidden="true">·</span>}<a href={opp.url} data-civ-link>{opp.name}</a></>
+                      ))}
+                    </p>
+                  )}
+                </div>
+              )}
+            </div>
+          </section>
+        )}
       </article>
     </> : <header class="civilizations-heading">
       <h1>Civilizations</h1>

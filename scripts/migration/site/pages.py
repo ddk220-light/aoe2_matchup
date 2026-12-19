@@ -74,11 +74,14 @@ def civilizations_frame():
     return head('/civilizations', title, description, structured)
 
 
-def civilization_head(civ):
+def civilization_head(civ, seo_insights=None):
     """``civ`` is one civilization overview entry (name, slug, description)."""
-    first_sentence = (civ['description'].split('. ')[0].strip().rstrip('.') + '.') if civ['description'] else ''
-    description = (f"{civ['name']} in Age of Empires II — strongest fully-upgraded "
-                   f"units by role, tiers, and strategy. {first_sentence}").strip()[:250]
+    if seo_insights and seo_insights.get('meta_description'):
+        description = seo_insights['meta_description']
+    else:
+        first_sentence = (civ['description'].split('. ')[0].strip().rstrip('.') + '.') if civ['description'] else ''
+        description = (f"{civ['name']} in Age of Empires II — strongest fully-upgraded "
+                       f"units by role, tiers, and strategy. {first_sentence}").strip()[:250]
     structured = website_json_ld(civilization_count()) + json_ld(
         'civilization.jsonld.html', site_url=config.site_url(), civ=civ)
     return head('/civilizations/' + civ['slug'], f"{civ['name']} — AoE2 Civilization: Best Units & Strategy",

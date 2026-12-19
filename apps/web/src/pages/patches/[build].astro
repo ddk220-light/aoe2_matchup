@@ -13,16 +13,12 @@ const allPatches = pages.patch_index.patches;
     <div class="portal-entity-left">
      <div>
       <p class="patch-crumb"><a href="/patches">&larr; All Patches</a></p>
-      <h1>Update {p.build_number} — Balance Changes</h1>
+      <h1>{p.title}</h1>
       <p class="portal-entity-sub">
        Released {p.release_date}
        {p.source_url && <> · <a class="patch-link-light" href={p.source_url} target="_blank" rel="nofollow noopener">Official notes ↗</a></>}
       </p>
      </div>
-    </div>
-    <div class="portal-kpis">
-     <div class="portal-kpi"><span class="portal-kpi-val">{p.build_number}</span><span class="portal-kpi-lbl">Build Number</span></div>
-     <div class="portal-kpi"><span class="portal-kpi-val">{p.release_date}</span><span class="portal-kpi-lbl">Release Date</span></div>
     </div>
    </div>
   </div>
@@ -31,16 +27,15 @@ const allPatches = pages.patch_index.patches;
  <main class="portal-grid">
   <div class="portal-main">
    <div class="portal-sec-head">
-    <h2>Affected Units &amp; Matchup Swings</h2>
+    <h2>Balance Highlights &amp; Links</h2>
     <a href="/patches">All Patches</a>
    </div>
    <div class="portal-box patch-detail-box">
-    <p class="patch-intro">Every unit changed in Age of Empires II Update {p.build_number}, and how each change moved its fully-upgraded matchups in simulation. Click any unit for the full breakdown.</p>
     <div class="patch-summary" set:html={p.summary_html} />
    </div>
   </div>
 
-  <aside class="portal-side">
+  <aside class="portal-side patch-side-sticky">
    <div class="portal-sec-head">
     <h2>Patch Timeline</h2>
     <a href="/about">+ Method</a>

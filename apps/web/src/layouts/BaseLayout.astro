@@ -28,6 +28,8 @@ const fonts = 'https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700&fami
     <link rel="stylesheet" href={fonts} />
     <script>
       import '../lib/telemetry.mjs';
+      import { injectSpeedInsights } from '@vercel/speed-insights';
+      injectSpeedInsights();
     </script>
     {metadata && page.structured.map(value => <script is:inline type="application/ld+json" set:html={value} />)}
     <slot name="head" />

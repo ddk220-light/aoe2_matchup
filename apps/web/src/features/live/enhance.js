@@ -1,4 +1,5 @@
 /* Interactive controller for /live (Live Matches, Lobbies, Player Profiles, Meta Pulse). */
+import { trackEvent } from "../../lib/operations.mjs";
 
 (function () {
   const esc = (v) =>
@@ -1072,7 +1073,7 @@
       ? `<div class="lt-map-tag">${esc(lb.mapTitle || lb.mapName)}</div>`
       : "";
 
-    return `<a class="lobby-tile ${isHot ? "is-hot" : ""}" href="${esc(lb.joinUrl)}" aria-label="Join ${esc(lb.name)} (${lb.filledSlots}/${lb.totalSlots})">
+    return `<a class="lobby-tile ${isHot ? "is-hot" : ""}" href="${esc(lb.joinUrl)}" aria-label="Join ${esc(lb.name)} (${lb.filledSlots}/${lb.totalSlots})" data-lobby-tile="1" data-match-id="${esc(lb.matchId || "")}" data-map-slug="${esc(lb.catalogSlug || "")}" data-lobby-kind="${esc(lb.kind || "")}" data-is-vs-ai="${lb.isVsAi ? "1" : "0"}" data-is-noob="${lb.isNoobFriendly ? "1" : "0"}" data-open-slots="${esc(lb.openSlots ?? 0)}" data-filled-slots="${esc(lb.filledSlots ?? 0)}" data-total-slots="${esc(lb.totalSlots ?? 0)}">
       <div class="lt-top">
         <div class="lt-slots">
           <span class="lt-slots-num">${lb.filledSlots}/${lb.totalSlots}</span>
@@ -1354,22 +1355,112 @@
     }
   }
 
+  function lobbyEventParams(tile) {
+    return {
+      match_id: Number(tile.dataset.matchId || 0) || 0,
+      map_slug: String(tile.dataset.mapSlug || "").slice(0, 80),
+      lobby_kind: String(tile.dataset.lobbyKind || "unknown"),
+      category: state.customKind,
+      is_vs_ai: tile.dataset.isVsAi === "1",
+      is_noob: tile.dataset.isNoob === "1",
+      open_slots: Number(tile.dataset.openSlots || 0),
+      filled_slots: Number(tile.dataset.filledSlots || 0),
+      total_slots: Number(tile.dataset.totalSlots || 0),
+    };
+  }
+
+  const hoveredLobbyIds = new Set();
+  const hoverTimers = new Map();
+
+  function cancelHoverTimer(tile) {
+    const t = hoverTimers.get(tile);
+    if (t) {
+      clearTimeout(t);
+      hoverTimers.delete(tile);
+    }
+  }
+
+  function recordLobbyHover(tile) {
+    const mid = tile?.dataset?.matchId;
+    if (!mid || hoveredLobbyIds.has(mid)) return;
+    hoveredLobbyIds.add(mid);
+    trackEvent("lobby_hovered", lobbyEventParams(tile));
+  }
+
   // ---- Event Wiring ----
-  tabBtns.forEach((b) => b.addEventListener("click", () => switchTab(b.dataset.tab)));
+  tabBtns.forEach((b) =>
+    b.addEventListener("click", () => {
+      const nextTab = normalizeTab(b.dataset.tab);
+      if (nextTab !== state.tab) {
+        trackEvent("live_category_selected", {
+          tab: nextTab,
+          category: state.customKind,
+          vs_ai: state.customVsAi,
+        });
+      }
+      switchTab(b.dataset.tab);
+    })
+  );
 
   document.querySelectorAll("[data-ckind]").forEach((btn) =>
     btn.addEventListener("click", () => {
       state.customKind = btn.dataset.ckind;
+      trackEvent("live_category_selected", {
+        tab: state.tab,
+        category: state.customKind,
+        vs_ai: state.customVsAi,
+      });
       renderCustomSplit();
     })
   );
   document.querySelectorAll("[data-vsai]").forEach((btn) =>
     btn.addEventListener("click", () => {
       state.customVsAi = btn.dataset.vsai;
+      trackEvent("live_category_selected", {
+        tab: state.tab,
+        category: state.customKind,
+        vs_ai: state.customVsAi,
+      });
       document.querySelectorAll("[data-vsai]").forEach((b) => b.classList.toggle("active", b === btn));
       renderCustomSplit();
     })
   );
+
+  // Track intentional desktop hover (>=350ms dwell) & keyboard focus on lobby tiles (deduped per match_id).
+  document.addEventListener(
+    "pointerenter",
+    (e) => {
+      if (e.pointerType === "touch") return;
+      const tile = e.target?.closest?.(".lobby-tile[data-lobby-tile]");
+      if (!tile || e.relatedTarget?.closest?.(".lobby-tile[data-lobby-tile]") === tile) return;
+      const mid = tile.dataset.matchId;
+      if (!mid || hoveredLobbyIds.has(mid) || hoverTimers.has(tile)) return;
+      hoverTimers.set(
+        tile,
+        setTimeout(() => {
+          hoverTimers.delete(tile);
+          recordLobbyHover(tile);
+        }, 350)
+      );
+    },
+    true
+  );
+  document.addEventListener(
+    "pointerleave",
+    (e) => {
+      const tile = e.target?.closest?.(".lobby-tile[data-lobby-tile]");
+      if (!tile || e.relatedTarget?.closest?.(".lobby-tile[data-lobby-tile]") === tile) return;
+      cancelHoverTimer(tile);
+    },
+    true
+  );
+  document.addEventListener("focusin", (e) => {
+    const tile = e.target?.closest?.(".lobby-tile[data-lobby-tile]");
+    if (!tile) return;
+    try {
+      if (tile.matches(":focus-visible")) recordLobbyHover(tile);
+    } catch {}
+  });
   document.getElementById("customSearch").addEventListener("input", () => renderCustomSplit());
   document.getElementById("customHidePassword").addEventListener("change", () => loadCustomScenarios(false));
   document.getElementById("customRefresh").addEventListener("click", () => loadCustomScenarios(true));
@@ -1382,8 +1473,14 @@
     runPlayerSearch(document.getElementById("playerSearchInput").value);
   });
 
-  // Delegated clicks (quick-jump chip, rules modal, open profile, chart controls, civ scope, back, replay check/download)
+  // Delegated clicks (lobby join, quick-jump chip, rules modal, open profile, chart controls, civ scope, back, replay check/download)
   document.addEventListener("click", async (e) => {
+    const tile = e.target.closest(".lobby-tile[data-lobby-tile]");
+    if (tile) {
+      cancelHoverTimer(tile);
+      trackEvent("lobby_join_clicked", lobbyEventParams(tile));
+      return;
+    }
     const jumpBtn = e.target.closest("[data-jump-cat]");
     if (jumpBtn) {
       e.preventDefault();

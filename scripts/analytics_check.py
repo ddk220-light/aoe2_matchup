@@ -175,6 +175,8 @@ def main():
     parser.add_argument("--property-id", default=None)
     parser.add_argument("--clean", action="store_true",
                         help="Exclude confirmed headless bot fingerprints (CN 1600x1600 & 393x851 WebView, SG 1280x1200 & 1366x1366)")
+    parser.add_argument("--live", action="store_true",
+                        help="Run focused /live funnel & search visibility report (GA4 + GSC + Bing)")
     args = parser.parse_args()
 
     creds = get_credentials()
@@ -193,6 +195,10 @@ def main():
     end = dt.date.today().isoformat()
     start = (dt.date.today() - dt.timedelta(days=args.days)).isoformat()
     ga = BetaAnalyticsDataClient(credentials=creds)
+
+    if args.live:
+        run_live_report(creds, ga, prop_id, start, end, days=args.days, clean=args.clean)
+        return
 
     base_metrics = [
         "activeUsers",
@@ -296,6 +302,157 @@ def _parse_bing_date(raw: str) -> dt.date | None:
     if not m:
         return None
     return dt.datetime.fromtimestamp(int(m.group(1)) / 1000, tz=dt.timezone.utc).date()
+
+
+def run_live_report(creds: Credentials, ga: BetaAnalyticsDataClient, property_id: str,
+                    start: str, end: str, *, days: int = 14, clean: bool = False):
+    """Focused /live report: GA4 traffic & lobby funnel + GSC + Bing search visibility."""
+    mode = " [CLEAN]" if clean else ""
+    base_not_bots = []
+    if clean:
+        for bad_res in ("1600x1600", "1366x1366", "1280x1200"):
+            base_not_bots.append(FilterExpression(
+                not_expression=FilterExpression(
+                    filter=Filter(field_name="screenResolution", string_filter=Filter.StringFilter(value=bad_res))
+                )
+            ))
+        base_not_bots.append(FilterExpression(
+            not_expression=FilterExpression(
+                and_group=FilterExpressionList(expressions=[
+                    FilterExpression(filter=Filter(field_name="country", string_filter=Filter.StringFilter(value="China"))),
+                    FilterExpression(filter=Filter(field_name="browser", string_filter=Filter.StringFilter(value="Android Webview"))),
+                    FilterExpression(filter=Filter(field_name="screenResolution", string_filter=Filter.StringFilter(value="393x851"))),
+                    FilterExpression(filter=Filter(field_name="language", string_filter=Filter.StringFilter(value="English"))),
+                ])
+            )
+        ))
+
+    def _run(dims, metrics, extra_filter=None, limit=25, order_metric=None):
+        req = RunReportRequest(
+            property=f"properties/{property_id}",
+            date_ranges=[DateRange(start_date=start, end_date=end)],
+            dimensions=[Dimension(name=d) for d in dims],
+            metrics=[Metric(name=m) for m in metrics],
+            limit=limit,
+        )
+        exps = list(base_not_bots)
+        if extra_filter:
+            exps.append(extra_filter)
+        if len(exps) == 1:
+            req.dimension_filter = exps[0]
+        elif len(exps) > 1:
+            req.dimension_filter = FilterExpression(and_group=FilterExpressionList(expressions=exps))
+        if order_metric:
+            req.order_bys = [OrderBy(metric=OrderBy.MetricOrderBy(metric_name=order_metric), desc=True)]
+        return ga.run_report(req)
+
+    # 1) GA4 /live page traffic by source/medium
+    page_resp = _run(
+        ["pagePath", "sessionSourceMedium"],
+        ["screenPageViews", "sessions", "activeUsers", "engagedSessions", "averageSessionDuration"],
+        extra_filter=FilterExpression(filter=Filter(
+            field_name="pagePath",
+            string_filter=Filter.StringFilter(match_type=Filter.StringFilter.MatchType.BEGINS_WITH, value="/live"),
+        )),
+        order_metric="screenPageViews",
+    )
+    print_report(f"GA4 /live Traffic by Source{mode} ({start} to {end})", page_resp)
+
+    # 2) GA4 /live funnel events
+    funnel_names = ["live_nav_click", "live_category_selected", "lobby_hovered", "lobby_join_clicked"]
+    ev_resp = _run(
+        ["eventName"],
+        ["eventCount", "activeUsers"],
+        extra_filter=FilterExpression(filter=Filter(
+            field_name="eventName",
+            in_list_filter=Filter.InListFilter(values=funnel_names),
+        )),
+        order_metric="eventCount",
+    )
+    print_report(f"GA4 /live Funnel Events{mode} ({start} to {end})", ev_resp)
+    ev_counts = {r.dimension_values[0].value: int(r.metric_values[0].value) for r in ev_resp.rows}
+    hovers = ev_counts.get("lobby_hovered", 0)
+    joins = ev_counts.get("lobby_join_clicked", 0)
+    navs = ev_counts.get("live_nav_click", 0)
+    if hovers or joins or navs:
+        h2j = f"{(joins / hovers * 100):.1f}%" if hovers else "—"
+        print(f"Funnel summary: nav_clicks={navs} | lobby_hovers={hovers} | lobby_joins={joins} | hover->join={h2j}")
+
+    # 3) Google Search Console /live indexation + performance
+    try:
+        sc = build("searchconsole", "v1", credentials=creds, cache_discovery=False)
+        sites = sc.sites().list().execute().get("siteEntry", [])
+        target_site = next((s["siteUrl"] for s in sites if "aoe2matchup" in s["siteUrl"].lower()), None)
+        if target_site:
+            insp = sc.urlInspection().index().inspect(body={
+                "inspectionUrl": "https://aoe2matchup.com/live",
+                "siteUrl": target_site,
+            }).execute()
+            idx = (insp.get("inspectionResult") or {}).get("indexStatusResult") or {}
+            print(f"\n=== GSC URL Inspection: /live ===")
+            print(f"verdict={idx.get('verdict')} | coverage={idx.get('coverageState')} | lastCrawl={idx.get('lastCrawlTime')}")
+
+            live_filter = [{"filters": [{"dimension": "page", "operator": "contains", "expression": "/live"}]}]
+            p_rows = sc.searchanalytics().query(siteUrl=target_site, body={
+                "startDate": start, "endDate": end,
+                "dimensions": ["page"],
+                "dimensionFilterGroups": live_filter,
+                "rowLimit": 10,
+            }).execute().get("rows", [])
+            print(f"\n=== GSC /live Page Stats ({start} to {end}) ===")
+            if not p_rows:
+                print("  (no /live impressions/clicks yet)")
+            for r in p_rows:
+                print(f"{r['keys'][0]} | clicks={r['clicks']} | impr={r['impressions']} | ctr={r['ctr']*100:.1f}% | pos={r['position']:.1f}")
+
+            q_rows = sc.searchanalytics().query(siteUrl=target_site, body={
+                "startDate": start, "endDate": end,
+                "dimensions": ["query"],
+                "dimensionFilterGroups": live_filter,
+                "rowLimit": 20,
+            }).execute().get("rows", [])
+            print(f"\n=== GSC /live Top Queries ({start} to {end}) ===")
+            if not q_rows:
+                print("  (no /live queries yet)")
+            for r in q_rows:
+                print(f"{r['keys'][0]:48s} | clicks={r['clicks']} | impr={r['impressions']} | ctr={r['ctr']*100:.1f}% | pos={r['position']:.1f}")
+    except Exception as e:
+        print(f"\n=== GSC /live Error ===\n  {e}")
+
+    # 4) Bing Webmaster Tools /live page stats
+    if BING_KEY_FILE.exists():
+        try:
+            key = BING_KEY_FILE.read_text().strip()
+            if key:
+                q = urllib.parse.urlencode({"apikey": key, "siteUrl": "https://aoe2matchup.com"})
+                url = f"https://ssl.bing.com/webmaster/api.svc/json/GetPageStats?{q}"
+                with urllib.request.urlopen(url, timeout=15) as r:
+                    rows = json.loads(r.read().decode("utf-8")).get("d", [])
+                cutoff = dt.date.today() - dt.timedelta(days=days)
+                clicks = impr = 0
+                wpos = 0.0
+                for row in rows:
+                    if "/live" not in (row.get("Query") or "").lower():
+                        continue
+                    d = _parse_bing_date(row.get("Date"))
+                    if not d or d < cutoff:
+                        continue
+                    c = row.get("Clicks", 0)
+                    i = row.get("Impressions", 0)
+                    clicks += c
+                    impr += i
+                    pos = row.get("AvgImpressionPosition", 0)
+                    if pos and pos > 0:
+                        wpos += pos * max(i, 1)
+                print(f"\n=== Bing Webmaster /live Page Stats (last {days}d) ===")
+                if impr or clicks:
+                    ctr = (clicks / impr * 100) if impr else 0.0
+                    avg_p = (wpos / impr) if impr else 0.0
+                    print(f"https://aoe2matchup.com/live | clicks={clicks} | impr={impr} | ctr={ctr:.1f}% | pos={avg_p:.1f}")
+                else:
+                    print("  (no /live impressions/clicks in Bing yet)")
+        except Exception as e:
+            print(f"\n=== Bing /live Error ===\n  {e}")
 
 
 def run_bing_report(days: int = 30):

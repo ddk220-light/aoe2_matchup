@@ -20,6 +20,7 @@ const stages = new Set(['configuration_ready', 'configuration_error', 'worker_re
 const funnelEvents = new Set([
     'battle_started', 'battle_completed', 'unit_selected',
     'rankings_filtered', 'advisor_queried', 'social_click', 'share_link_copied',
+    'live_nav_click', 'live_category_selected', 'lobby_hovered', 'lobby_join_clicked',
 ]);
 
 if (publicPage()) {
@@ -72,6 +73,13 @@ window.addEventListener('aoe2-event', ({detail}) => {
 document.addEventListener('click', event => {
     const link = event.target?.closest?.('a[data-social]');
     if (link) trackEvent('social_click', {platform: link.dataset.social || 'unknown'});
+    const liveLink = event.target?.closest?.('a[href="/live"], a[href="/live/"]');
+    if (liveLink) {
+        trackEvent('live_nav_click', {
+            from_path: location.pathname,
+            location: liveLink.closest('.site-nav') ? 'nav' : 'page',
+        });
+    }
 });
 document.addEventListener('error', event => {
     if (event.target instanceof HTMLImageElement) operation('media_error');

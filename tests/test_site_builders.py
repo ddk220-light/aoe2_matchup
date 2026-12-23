@@ -72,7 +72,8 @@ def all_pages():
     """Every page head the build publishes, keyed by path."""
     result = {'/about': pages.about(), '/civilizations': pages.civilizations_frame(), '/units': pages.rankings_frame(),
               '/': pages.simulator_frame(), '/matchups': pages.matchups()['frame'],
-              '/matchup-advisor': pages.advisor()['frame'], '/patches': pages.patch_hub()['frame']}
+              '/matchup-advisor': pages.advisor()['frame'], '/patches': pages.patch_hub()['frame'],
+              '/live': pages.live_hub()['frame']}
     for civ in sources.civilization_overview():
         result['/civilizations/' + civ['slug']] = pages.civilization_head(civ)
     for page in content.UNIT_LINE_PAGES:

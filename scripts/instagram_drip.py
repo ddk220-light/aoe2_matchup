@@ -11,6 +11,7 @@ from __future__ import annotations
 import argparse
 import json
 import os
+import subprocess
 import sys
 import time
 import urllib.error
@@ -54,11 +55,17 @@ def _http_json(
 
 
 def load_credentials(config_path: Path) -> tuple[str, str]:
+    token = os.environ.get("IG_ACCESS_TOKEN", "").strip()
+    ig_user_id = os.environ.get("IG_USER_ID", "").strip()
+    if token and ig_user_id:
+        return token, ig_user_id
     if not config_path.exists():
-        raise FileNotFoundError(f"Missing Instagram API config: {config_path}")
+        raise FileNotFoundError(
+            f"Missing IG_ACCESS_TOKEN/IG_USER_ID env vars and Instagram API config: {config_path}"
+        )
     data = json.loads(config_path.read_text(encoding="utf-8"))
-    token = data.get("access_token")
-    ig_user_id = str(data.get("ig_user_id") or "")
+    token = token or data.get("access_token")
+    ig_user_id = ig_user_id or str(data.get("ig_user_id") or "")
     if not token or not ig_user_id:
         raise ValueError("instagram-api.json must contain access_token and ig_user_id")
     return token, ig_user_id
@@ -81,14 +88,16 @@ def publish_reel(
     ig_user_id: str,
     item: dict[str, Any],
     *,
+    video_dir: Path | None = None,
     poll_interval: int = 5,
     max_wait: int = 300,
 ) -> dict[str, Any]:
     video_path = Path(item["video_path"])
+    if video_dir is not None and not video_path.exists():
+        video_path = video_dir / video_path.name
     if not video_path.exists():
         raise FileNotFoundError(f"Video file not found: {video_path}")
-    video_bytes = video_path.read_bytes()
-    file_size = len(video_bytes)
+    file_size = video_path.stat().st_size
 
     # Step 1: Create resumable Reel container
     create_payload: dict[str, Any] = {
@@ -114,23 +123,42 @@ def publish_reel(
         raise RuntimeError(f"Unexpected container response: {created}")
     print(f"      container_id={container_id} ({file_size / (1024 * 1024):.2f} MB)")
 
-    # Step 2: Upload MP4 bytes directly to rupload.facebook.com
+    # Step 2: Upload MP4 bytes directly to rupload.facebook.com via curl --http1.1
+    # (urllib can hit BrokenPipeError when Meta responds with HTTP/1.1 100 Continue).
     print("[2/4] Uploading MP4 bytes to Meta rupload...")
-    upload_resp = _http_json(
-        upload_uri,
-        method="POST",
-        raw_body=video_bytes,
-        headers={
-            "Authorization": f"OAuth {token}",
-            "offset": "0",
-            "file_size": str(file_size),
-            "Content-Type": "application/octet-stream",
-        },
+    curl_proc = subprocess.run(
+        [
+            "curl",
+            "--http1.1",
+            "-sS",
+            "-X",
+            "POST",
+            "-H",
+            f"Authorization: OAuth {token}",
+            "-H",
+            "offset: 0",
+            "-H",
+            f"file_size: {file_size}",
+            "-H",
+            "Content-Type: application/octet-stream",
+            "--data-binary",
+            f"@{video_path}",
+            upload_uri,
+        ],
+        capture_output=True,
+        text=True,
         timeout=300,
     )
+    if curl_proc.returncode != 0:
+        raise RuntimeError(f"curl rupload failed (rc={curl_proc.returncode}): {curl_proc.stderr.strip()}")
+    try:
+        upload_resp = json.loads(curl_proc.stdout)
+    except json.JSONDecodeError as exc:
+        raise RuntimeError(f"Unexpected rupload response: {curl_proc.stdout[:500]}") from exc
     if not upload_resp.get("success", False):
-        raise RuntimeError(f"Resumable upload failed: {upload_resp}")
-    print("      upload complete.")
+        print(f"      rupload warning: {upload_resp}; checking container status...")
+    else:
+        print("      upload complete.")
 
     # Step 3: Poll container processing status until FINISHED
     print("[3/4] Waiting for Instagram video processing...")
@@ -187,6 +215,7 @@ def main() -> int:
     parser = argparse.ArgumentParser(description="Publish queued AoE2 Matchup Instagram Reels.")
     parser.add_argument("--config", type=Path, default=DEFAULT_CONFIG)
     parser.add_argument("--queue", type=Path, default=DEFAULT_QUEUE)
+    parser.add_argument("--video-dir", type=Path, default=None, help="Fallback directory containing queued MP4s (for remote runs).")
     mode = parser.add_mutually_exclusive_group(required=True)
     mode.add_argument("--status", action="store_true", help="Print current queue status.")
     mode.add_argument("--dry-run", action="store_true", help="Preview the next pending Reel.")
@@ -214,7 +243,7 @@ def main() -> int:
         return 0
 
     token, ig_user_id = load_credentials(args.config)
-    result = publish_reel(token, ig_user_id, next_item)
+    result = publish_reel(token, ig_user_id, next_item, video_dir=args.video_dir)
     next_item["status"] = "published"
     next_item["ig_media_id"] = result["ig_media_id"]
     next_item["permalink"] = result["permalink"]

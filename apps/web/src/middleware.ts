@@ -4,7 +4,7 @@ import {isPublicHost} from './lib/site-policy.mjs';
 // consistent with the original Flask GET/HEAD/OPTIONS contract too.
 export const onRequest=defineMiddleware(async (context,next)=>{
  const path=context.url.pathname;
- const page=path==='/'||['/about','/matchups','/matchup-advisor','/patches','/civilizations','/units','/civ','/simulate','/replay','/sitemap.xml','/robots.txt'].includes(path)
+ const page=path==='/'||['/about','/live','/matchups','/matchup-advisor','/patches','/civilizations','/units','/civ','/simulate','/replay','/sitemap.xml','/robots.txt'].includes(path)
   ||/^\/(units|civilizations|civ)\/[^/]+$/.test(path)
   ||/^\/patches\/[^/]+(?:\/[^/]+\/.+)?$/.test(path)
   ||/^\/vs\/[^/]+\/[^/]+\/[^/]+\/[^/]+$/.test(path)

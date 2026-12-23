@@ -1,0 +1,118 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import pages from '../generated/remaining-pages.json';
+import '../features/live/live.css';
+const frame = pages.live.frame;
+---
+<BaseLayout page={frame}>
+  <section class="portal-banner-wrap" style="--portal-banner-img: url('/static/img/banner-arena.webp')">
+    <div class="portal-banner">
+      <div class="portal-banner-top">
+        <div class="portal-entity-left">
+          <div>
+            <h1>Open Lobbies &amp; Players</h1>
+            <p class="portal-entity-sub">Jump into an open Age of Empires II lobby right now — custom scenarios, custom maps, noob-friendly games, and player stats.</p>
+          </div>
+        </div>
+        <div class="portal-kpis" id="liveKpis" aria-live="polite">
+          <div class="portal-kpi"><span class="portal-kpi-val is-green" id="kpiOpenLobbies">—</span><span class="portal-kpi-lbl">Open Lobbies</span></div>
+          <div class="portal-kpi"><span class="portal-kpi-val" id="kpiPlayersWaiting">—</span><span class="portal-kpi-lbl">Players Waiting</span></div>
+          <div class="portal-kpi"><span class="portal-kpi-val" id="kpiNoobOpen">—</span><span class="portal-kpi-lbl">Noob Friendly</span></div>
+        </div>
+      </div>
+      <nav class="portal-banner-tabs" role="tablist" aria-label="Lobbies and players">
+        <button type="button" class="portal-btab active" data-tab="lobbies" role="tab" aria-selected="true">Open Lobbies</button>
+        <button type="button" class="portal-btab" data-tab="players" role="tab" aria-selected="false">Player Profiles</button>
+      </nav>
+    </div>
+  </section>
+
+  <main class="live-shell">
+    <!-- TAB 1: OPEN LOBBIES (VISUAL CLICK-TO-JOIN TILES) -->
+    <section id="panel-lobbies" class="live-panel" role="tabpanel">
+      <div class="live-hub-tabs" role="tablist" aria-label="Lobby categories">
+        <button type="button" class="live-hub-tab active" data-ckind="all" role="tab" aria-selected="true">
+          All Open <span class="live-hub-cnt" id="cntAllOpen">—</span>
+        </button>
+        <button type="button" class="live-hub-tab" data-ckind="scenario" role="tab" aria-selected="false">
+          Custom Scenarios <span class="live-hub-cnt" id="cntScenario">—</span>
+        </button>
+        <button type="button" class="live-hub-tab" data-ckind="custom_map" role="tab" aria-selected="false">
+          Custom Maps <span class="live-hub-cnt" id="cntCustomMap">—</span>
+        </button>
+        <button type="button" class="live-hub-tab" data-ckind="noob" role="tab" aria-selected="false">
+          Noob Friendly <span class="live-hub-cnt is-beginner" id="cntNoob">—</span>
+        </button>
+        <button type="button" class="live-hub-tab" data-ckind="standard" role="tab" aria-selected="false">
+          Standard Maps <span class="live-hub-cnt" id="cntStandard">—</span>
+        </button>
+      </div>
+
+      <div class="live-toolbar">
+        <div class="live-seg" id="noobAiFilter" role="group" aria-label="Filter AI lobbies" hidden>
+          <button type="button" class="live-seg-btn active" data-vsai="all">All</button>
+          <button type="button" class="live-seg-btn" data-vsai="only">vs AI</button>
+          <button type="button" class="live-seg-btn" data-vsai="exclude">PvP Only</button>
+        </div>
+        <input type="search" id="customSearch" class="live-input live-input-wide" placeholder="Search lobby, map, or scenario…" autocomplete="off" spellcheck="false" />
+        <label class="live-check"><input type="checkbox" id="customHidePassword" checked /> Hide private rooms</label>
+        <button type="button" id="customRefresh" class="live-btn">Refresh</button>
+        <span class="live-status" id="customStatus">Finding open rooms…</span>
+      </div>
+
+      <div id="openMapStrip" class="lobby-quick-strip" hidden></div>
+
+      <div class="live-cat-stream" id="customSectionsWrap">
+        <div class="live-empty live-box">Finding open Age of Empires II lobbies right now…</div>
+      </div>
+
+      <div class="live-modal-backdrop" id="customRulesModal" hidden role="dialog" aria-modal="true" aria-labelledby="customRulesTitle"></div>
+    </section>
+
+    <!-- TAB 2: PLAYER PROFILES -->
+    <section id="panel-players" class="live-panel" role="tabpanel" hidden>
+      <div class="live-player-search-bar">
+        <form id="playerSearchForm" class="live-search-form">
+          <input type="search" id="playerSearchInput" class="live-input live-input-hero" placeholder="Search any AoE2:DE player by name (e.g. Hera, TheViper)…" autocomplete="off" spellcheck="false" />
+          <button type="submit" class="live-btn live-btn-gold">Lookup Player</button>
+        </form>
+        <div class="live-featured-row" id="featuredPlayers">
+          <span class="live-muted">Quick jump:</span>
+        </div>
+      </div>
+
+      <div id="playerSearchResults" class="live-box" hidden></div>
+
+      <div id="playerDirectory">
+        <div class="live-sec-head">
+          <h2>Top Players (1v1)</h2>
+          <span class="live-status" id="leaderboardStatus">Active leaderboard</span>
+        </div>
+        <div class="live-table-wrap">
+          <table class="live-table" id="leaderboardTable">
+            <thead>
+              <tr>
+                <th class="col-rank">#</th>
+                <th>Player</th>
+                <th class="col-num">Rating</th>
+                <th class="col-num">Peak</th>
+                <th class="col-num">W – L</th>
+                <th class="col-bar">Win Rate</th>
+                <th class="col-num">Streak</th>
+              </tr>
+            </thead>
+            <tbody id="leaderboardBody">
+              <tr><td colspan="7" class="live-empty">Loading leaderboard…</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <div id="playerDetail" hidden></div>
+    </section>
+  </main>
+
+  <script>
+    import '../features/live/enhance.js';
+  </script>
+</BaseLayout>

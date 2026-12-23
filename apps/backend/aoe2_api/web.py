@@ -45,6 +45,8 @@ from .services.rankings import get_unit_line_data as ranking_data
 from .services.rankings import LAND_LINES as RANKING_LAND_LINES
 from .routes.civilizations import create_blueprint as civilization_blueprint
 from .routes.battles import create_blueprint as battle_blueprint
+from .routes.live import create_blueprint as live_blueprint
+from .services.live import LiveService
 
 # The repo root, or apps/backend/runtime in the packaged backend (aoe2x.paths
 # resolves it from the aoe2x package that is imported).
@@ -563,6 +565,7 @@ def _validate_sim_civ_name(name):
 
 app.register_blueprint(battle_blueprint(lambda: get_sim_ref_db(), lambda: _sim_civs()))
 app.register_blueprint(civilization_blueprint(_get_page_civs, current_build))
+app.register_blueprint(live_blueprint(LiveService(get_canonical_civs=lambda: sorted(_sim_civs()))))
 
 
 def _validate_civ_name(name):

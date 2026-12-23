@@ -7,4 +7,11 @@ export default defineConfig({
   trailingSlash: 'never',
   devToolbar: { enabled: false },
   adapter: vercel({ maxDuration: 60 }),
+  vite: {
+    server: {
+      proxy: {
+        '/api': 'http://127.0.0.1:5002',
+      },
+    },
+  },
 });

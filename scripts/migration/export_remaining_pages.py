@@ -16,6 +16,7 @@ def export_pages(root):
     result = {'patch_units': {}, 'patch_builds': {}, 'icon_names': json.loads((root/'aoe2x/assets/presentation.json').read_text())['icon_names']}
     result['matchups'] = site_pages.matchups()
     result['advisor'] = site_pages.advisor()
+    result['live'] = site_pages.live_hub()
     result['patch_index'] = site_pages.patch_hub()
     for patch in result['patch_index']['patches']:
         build = str(patch['build_number'])

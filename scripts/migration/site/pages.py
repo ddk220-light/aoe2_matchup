@@ -225,3 +225,13 @@ def matchup_landing_frame(civ_a, unit_a, civ_b, unit_b):
                          a=a, b=b, a_name=a_name, b_name=b_name, civ_a=civ_a, civ_b=civ_b, verdict=verdict)
     return head(path, title, description, structured, canonical=canonical, og_type='article',
                 host=config.site_host())
+
+
+# ---- /live ----------------------------------------------------------------
+
+def live_hub():
+    description = ('Find open Age of Empires II: DE lobbies to join right now — custom scenarios, custom maps, '
+                   'noob-friendly and vs AI rooms, plus player profiles with Elo charts and replay downloads.')
+    frame = head('/live', 'AoE2 Open Lobbies & Player Profiles — Join Custom Scenarios & Games', description,
+                 website_json_ld(civilization_count()), host=config.site_host())
+    return {'frame': frame}

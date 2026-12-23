@@ -13,7 +13,7 @@ from .patches import connect as patches_connect
 from .sources import (GOLDEN_DIR, PATCHES_DB_PATH, RANKING_LAND_LINES, REF_DB_PATH, civilization_page_names,
                       connect_readonly, load_civilization_supplement, reference_civilizations)
 
-STATIC_PAGES = ('/', '/matchup-advisor', '/units', '/civilizations', '/matchups', '/about', '/patches')
+STATIC_PAGES = ('/', '/matchup-advisor', '/units', '/civilizations', '/matchups', '/about', '/patches', '/live')
 
 
 def content_lastmod(golden_dir=GOLDEN_DIR, *, rankings=False):

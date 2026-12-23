@@ -66,6 +66,17 @@ def candidate_headers(response):
     if request.endpoint == 'cached_advisor' and response.status_code == 200:
         response.headers['Cache-Control'] = 'public, max-age=31536000, immutable'
         response.headers['Vercel-CDN-Cache-Control'] = 'public, s-maxage=31536000'
+    elif request.path.startswith('/api/live/cron/'):
+        response.headers['Cache-Control'] = 'no-store'
+    elif is_cacheable_read and request.path.startswith('/api/live/players/'):
+        response.headers['Cache-Control'] = 'public, max-age=60, stale-while-revalidate=300'
+        response.headers['Vercel-CDN-Cache-Control'] = 'public, s-maxage=300, stale-while-revalidate=1800'
+    elif is_cacheable_read and request.path.startswith('/api/live/replay-check/'):
+        response.headers['Cache-Control'] = 'public, max-age=300'
+        response.headers['Vercel-CDN-Cache-Control'] = 'public, s-maxage=3600, stale-while-revalidate=86400'
+    elif is_cacheable_read and request.path.startswith('/api/live/'):
+        response.headers['Cache-Control'] = 'public, max-age=20, stale-while-revalidate=60'
+        response.headers['Vercel-CDN-Cache-Control'] = 'public, s-maxage=30, stale-while-revalidate=180'
     elif is_cacheable_read:
         response.headers['Cache-Control'] = 'public, max-age=300, stale-while-revalidate=86400'
         response.headers['Vercel-CDN-Cache-Control'] = 'public, s-maxage=86400, stale-while-revalidate=604800'
